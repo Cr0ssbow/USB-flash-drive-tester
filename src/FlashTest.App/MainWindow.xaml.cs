@@ -550,6 +550,7 @@ public partial class MainWindow : Window
         double maxSpeed = 10;
         foreach (var c in _liveChunks)
         {
+            if (c is null) continue;
             if (c.WriteSpeedMBps is double ws && ws > maxSpeed) maxSpeed = ws;
             if (c.ReadSpeedMBps is double rs && rs > maxSpeed) maxSpeed = rs;
         }
