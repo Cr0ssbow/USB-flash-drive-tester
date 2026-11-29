@@ -56,7 +56,8 @@ public sealed record ScanProgress(
     int TotalSteps,
     double CurrentSpeedMBps,
     ChunkResult? LatestChunk,
-    string StatusMessage);
+    string StatusMessage,
+    string? LogEntry = null);
 
 public sealed record ScanReport(
     long ReportedCapacityBytes,

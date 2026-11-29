@@ -231,6 +231,51 @@ public class FlashScannerTests
         Assert.True(device.WriteCallCount < totalChunks - 10, $"Expected adaptive skipping, actual WriteCallCount={device.WriteCallCount}");
     }
 
+    [Fact]
+    public async Task ScanAsync_EmitsDetailedLogEntries_WhenWriteErrorsOccur()
+    {
+        const int chunkSize = 64 * 1024;
+        const long totalSize = 8 * chunkSize;
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            failWriteAt: offset => offset >= 3 * chunkSize);
+
+        var logs = new List<string>();
+        var progress = new SynchronousProgress<ScanProgress>(p =>
+        {
+            if (!string.IsNullOrWhiteSpace(p.LogEntry))
+            {
+                logs.Add(p.LogEntry);
+            }
+        });
+
+        var scanner = new FlashScanner();
+        await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize), progress);
+
+        Assert.Contains(logs, l => l.Contains("Ошибка записи", StringComparison.OrdinalIgnoreCase) && l.Contains("Simulated write error"));
+    }
+
+    [Fact]
+    public async Task ScanAsync_DeadTailOnLargeDrive_CapsProbeCountAcrossRemainder()
+    {
+        const int chunkSize = 64 * 1024;
+        const int totalChunks = 256;
+        const long totalSize = totalChunks * (long)chunkSize;
+
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            failWriteAt: offset => offset >= 10L * chunkSize);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.Equal(10L * chunkSize, report.RealUsableBytes);
+        Assert.Single(report.HealthyRanges);
+        Assert.Single(report.BadRanges);
+        // 10 healthy + 2 initial failures + sparse probes (at most ~16) => well below 40 writes for 256 chunks
+        Assert.True(device.WriteCallCount < 40, $"Too many writes in dead tail: {device.WriteCallCount}");
+    }
+
     private sealed class SynchronousProgress<T>(Action<T> handler) : IProgress<T>
     {
         public void Report(T value) => handler(value);

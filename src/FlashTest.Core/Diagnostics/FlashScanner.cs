@@ -11,7 +11,7 @@ public sealed class FlashScanner
 {
     private const double BytesPerMegabyte = 1024.0 * 1024.0;
     private const double BytesPerGigabyte = 1024.0 * 1024.0 * 1024.0;
-    private const int ConsecutiveFailureProbeThreshold = 4;
+    private const int ConsecutiveFailureProbeThreshold = 2;
 
     public async Task<ScanReport> ScanAsync(
         IBlockDevice device,
@@ -59,6 +59,11 @@ public sealed class FlashScanner
         var results = new ChunkResult[chunkSpecs.Count];
         var buffer = new byte[maxChunkSize];
 
+        progress?.Report(new ScanProgress(
+            ScanPhase.ReadingOnly, 0, chunkSpecs.Count, 0, null,
+            "Запуск теста чтения...",
+            $"Старт проверки чтения: {chunkSpecs.Count} блоков ({device.SizeBytes / BytesPerGigabyte:F2} ГБ)"));
+
         for (int i = 0; i < chunkSpecs.Count; i++)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -78,6 +83,7 @@ public sealed class FlashScanner
 
             var slice = buffer.AsMemory(0, length);
             var start = Stopwatch.GetTimestamp();
+            string? logEntry = null;
 
             try
             {
@@ -94,6 +100,7 @@ public sealed class FlashScanner
             catch (Exception ex)
             {
                 results[i] = new ChunkResult(i, offset, length, ChunkHealth.BadRead, null, null, ex.Message);
+                logEntry = $"Ошибка чтения блока #{i + 1} ({offset / BytesPerGigabyte:F2} ГБ): {ex.Message}";
             }
 
             progress?.Report(new ScanProgress(
@@ -102,11 +109,16 @@ public sealed class FlashScanner
                 chunkSpecs.Count,
                 results[i].ReadSpeedMBps ?? 0,
                 results[i],
-                $"Чтение блока {i + 1} / {chunkSpecs.Count}"));
+                $"Чтение блока {i + 1} / {chunkSpecs.Count}",
+                logEntry));
         }
 
-        progress?.Report(new ScanProgress(ScanPhase.Completed, chunkSpecs.Count, chunkSpecs.Count, 0, null, "Проверка чтения завершена"));
-        return BuildReport(device.SizeBytes, results, wasCancelled: false);
+        var report = BuildReport(device.SizeBytes, results, wasCancelled: false);
+        progress?.Report(new ScanProgress(
+            ScanPhase.Completed, chunkSpecs.Count, chunkSpecs.Count, 0, null,
+            "Проверка чтения завершена",
+            $"Готово (чтение): читается {report.RealUsableBytes / BytesPerGigabyte:F2} ГБ, ср. скорость {report.AverageReadMBps:F1} МБ/с"));
+        return report;
     }
 
     private static async Task<ScanReport> RunFullReadWriteScanAsync(
@@ -132,7 +144,11 @@ public sealed class FlashScanner
         long? chunk0OverwrittenByOffset = null;
 
         int consecutiveWriteFailures = 0;
-        int probeStride = Math.Max(8, totalChunks / 64);
+
+        progress?.Report(new ScanProgress(
+            ScanPhase.Writing, 0, totalSteps, 0, null,
+            "Проход 1/2: запись...",
+            $"Старт полной проверки: {totalChunks} блоков по {maxChunkSize / BytesPerMegabyte:F0} МБ (всего {device.SizeBytes / BytesPerGigabyte:F2} ГБ)"));
 
         async Task<bool> WriteAndProbeChunkAsync(int idx)
         {
@@ -153,6 +169,7 @@ public sealed class FlashScanner
             BlockPatternGenerator.FillBlock(writeBuffer.AsSpan(0, length), offset, sectorSize, runSeed);
 
             var start = Stopwatch.GetTimestamp();
+            string? logEntry = null;
             try
             {
                 await device.WriteAsync(offset, writeBuffer.AsMemory(0, length), cancellationToken);
@@ -168,6 +185,7 @@ public sealed class FlashScanner
             {
                 writeFailed[idx] = true;
                 results[idx] = new ChunkResult(idx, offset, length, ChunkHealth.BadWrite, null, null, ex.Message);
+                logEntry = $"Ошибка записи блока #{idx + 1} ({offset / BytesPerGigabyte:F2} ГБ): {ex.Message}";
             }
 
             if (idx > 0 && !writeFailed[0] && !writeFailed[idx])
@@ -192,7 +210,8 @@ public sealed class FlashScanner
                                 totalSteps,
                                 0,
                                 results[j],
-                                $"Обнаружен поддельный объём с {offset / BytesPerGigabyte:F2} ГБ"));
+                                $"Обнаружен поддельный объём с {offset / BytesPerGigabyte:F2} ГБ",
+                                j == idx ? $"ВНИМАНИЕ: запись на {offset / BytesPerGigabyte:F2} ГБ перезаписала начало диска — реальный объём ограничен!" : null));
                         }
                         return false;
                     }
@@ -213,7 +232,8 @@ public sealed class FlashScanner
                 totalSteps,
                 writeSpeeds[idx] ?? 0,
                 results[idx],
-                $"Запись {idx + 1} / {totalChunks} ({offset / BytesPerGigabyte:F2} ГБ)"));
+                $"Запись {idx + 1} / {totalChunks} ({offset / BytesPerGigabyte:F2} ГБ)",
+                logEntry));
 
             return !writeFailed[idx];
         }
@@ -258,9 +278,20 @@ public sealed class FlashScanner
                 continue;
             }
 
-            // Adaptive dead-zone probing: jump forward by probeStride until write succeeds or end reached
+            // Adaptive dead-zone probing: jump forward across remainder in at most ~14 probes
+            int probeStride = Math.Max(8, (totalChunks - i) / 14);
             int lastFail = i;
             bool recovered = false;
+
+            progress?.Report(new ScanProgress(
+                ScanPhase.Writing,
+                i + 1,
+                totalSteps,
+                0,
+                null,
+                $"Мёртвая зона на {chunkSpecs[i].Offset / BytesPerGigabyte:F2} ГБ — ускоренное сканирование...",
+                $"Зафиксировано {consecutiveWriteFailures} ошибки записи подряд — включаю ускоренный пропуск с шагом {probeStride} блоков"));
+
             while (lastFail < totalChunks - 1)
             {
                 int probeIdx = Math.Min(totalChunks - 1, lastFail + probeStride);
@@ -306,7 +337,14 @@ public sealed class FlashScanner
                 }
                 else
                 {
-                    // Recovery found at probeIdx — backtrack cleanly from lastFail + 1 to find exact boundary
+                    progress?.Report(new ScanProgress(
+                        ScanPhase.Writing,
+                        probeIdx + 1,
+                        totalSteps,
+                        writeSpeeds[probeIdx] ?? 0,
+                        null,
+                        $"Обнаружен живой блок #{probeIdx + 1}, уточнение границы...",
+                        $"Проба на {chunkSpecs[probeIdx].Offset / BytesPerGigabyte:F2} ГБ удалась! Возвращаюсь к блоку #{lastFail + 2} для точного поиска границы."));
                     i = lastFail + 1;
                     consecutiveWriteFailures = 0;
                     recovered = true;
@@ -330,6 +368,15 @@ public sealed class FlashScanner
         }
 
         // Pass 2: Sequential Read + Verify
+        progress?.Report(new ScanProgress(
+            ScanPhase.Verifying,
+            totalChunks,
+            totalSteps,
+            0,
+            null,
+            "Проход 2/2: чтение и сверка данных...",
+            $"Проход 2/2: проверка чтения и целостности {verifyLimit} блоков"));
+
         var readBuffer = new byte[maxChunkSize];
         var offsetToIndex = new Dictionary<long, int>(totalChunks);
         for (int idx = 0; idx < totalChunks; idx++)
@@ -360,6 +407,7 @@ public sealed class FlashScanner
 
             var slice = readBuffer.AsMemory(0, length);
             var start = Stopwatch.GetTimestamp();
+            string? logEntry = null;
 
             try
             {
@@ -388,11 +436,13 @@ public sealed class FlashScanner
                         Details = $"Перезаписывает область с адреса {offset / BytesPerGigabyte:F2} ГБ"
                     };
                     results[idx] = new ChunkResult(idx, offset, length, ChunkHealth.Healthy, writeSpeeds[idx], readSpeedMBps);
+                    logEntry = $"Поддельный объём: блок #{wrappedIdx + 1} перезаписал блок #{idx + 1} ({offset / BytesPerGigabyte:F2} ГБ)";
                 }
                 else
                 {
                     results[idx] = new ChunkResult(idx, offset, length, ChunkHealth.BadVerify, writeSpeeds[idx], readSpeedMBps,
                         "Данные при чтении не совпали с записанными");
+                    logEntry = $"Ошибка данных на блоке #{idx + 1} ({offset / BytesPerGigabyte:F2} ГБ): прочитано не то, что записано";
                 }
             }
             catch (OperationCanceledException)
@@ -402,6 +452,7 @@ public sealed class FlashScanner
             catch (Exception ex)
             {
                 results[idx] = new ChunkResult(idx, offset, length, ChunkHealth.BadRead, writeSpeeds[idx], null, ex.Message);
+                logEntry = $"Ошибка чтения при проверке блока #{idx + 1} ({offset / BytesPerGigabyte:F2} ГБ): {ex.Message}";
             }
 
             progress?.Report(new ScanProgress(
@@ -410,11 +461,16 @@ public sealed class FlashScanner
                 totalSteps,
                 results[idx].ReadSpeedMBps ?? 0,
                 results[idx],
-                $"Проверка {idx + 1} / {verifyLimit} ({offset / BytesPerGigabyte:F2} ГБ)"));
+                $"Проверка {idx + 1} / {verifyLimit} ({offset / BytesPerGigabyte:F2} ГБ)",
+                logEntry));
         }
 
-        progress?.Report(new ScanProgress(ScanPhase.Completed, totalSteps, totalSteps, 0, null, "Сканирование завершено"));
-        return BuildReport(device.SizeBytes, results, wasCancelled: false);
+        var finalReport = BuildReport(device.SizeBytes, results, wasCancelled: false);
+        progress?.Report(new ScanProgress(
+            ScanPhase.Completed, totalSteps, totalSteps, 0, null,
+            "Сканирование завершено",
+            $"Завершено: живых {finalReport.RealUsableBytes / BytesPerGigabyte:F2} ГБ, битых участков: {finalReport.BadRanges.Count}"));
+        return finalReport;
     }
 
     private static List<(long Offset, int Length)> BuildChunkSpecs(long usableTotalBytes, int chunkSize)

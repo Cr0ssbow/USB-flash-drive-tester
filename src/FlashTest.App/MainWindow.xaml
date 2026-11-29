@@ -203,7 +203,14 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                    <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold"/>
+                        <TextBlock x:Name="LiveStatsTextBlock" Grid.Column="1" Text="" Foreground="#8B949E" FontSize="12"/>
+                    </Grid>
                     <ProgressBar x:Name="ScanProgressBar" Height="10" Minimum="0" Maximum="100" Value="0"
                                  Background="#21262D" Foreground="#2EA043" BorderThickness="0"/>
                 </StackPanel>
@@ -309,25 +316,50 @@
                 </Border>
             </Grid>
 
-            <!-- Right: Bad/Healthy Ranges Table -->
-            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <TextBlock Text="Карта разделов (с какого по какой ГБ живые и битые)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                    <DataGrid x:Name="RangesDataGrid" Grid.Row="1">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="От (ГБ)" Binding="{Binding StartGBText}" Width="75"/>
-                            <DataGridTextColumn Header="До (ГБ)" Binding="{Binding EndGBText}" Width="75"/>
-                            <DataGridTextColumn Header="Объём" Binding="{Binding LengthGBText}" Width="80"/>
-                            <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
-                            <DataGridTextColumn Header="Детали" Binding="{Binding Details}" Width="*"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </Border>
+            <!-- Right: Bad/Healthy Ranges Table + Live Diagnostic Log -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="1.15*"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="0.85*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Карта разделов (с какого по какой ГБ живые и битые)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <DataGrid x:Name="RangesDataGrid" Grid.Row="1">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="От (ГБ)" Binding="{Binding StartGBText}" Width="70"/>
+                                <DataGridTextColumn Header="До (ГБ)" Binding="{Binding EndGBText}" Width="70"/>
+                                <DataGridTextColumn Header="Объём" Binding="{Binding LengthGBText}" Width="75"/>
+                                <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
+                                <DataGridTextColumn Header="Детали" Binding="{Binding Details}" Width="*"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Журнал диагностики (события и ошибки в реальном времени)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <TextBox x:Name="DiagnosticLogBox" Grid.Row="1"
+                                 Background="#0D1117" Foreground="#C9D1D9"
+                                 BorderBrush="#30363D" BorderThickness="1"
+                                 FontFamily="Consolas" FontSize="11.5"
+                                 IsReadOnly="True" TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto"
+                                 Padding="8"/>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
 
         <!-- Row 4: Recovery Partitioning Panel -->

@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using FlashTest.Core.Diagnostics;
 using FlashTest.Core.Models;
 using FlashTest.Core.Partitioning;
@@ -23,7 +25,10 @@ public partial class MainWindow : Window
     private readonly WindowsDriveEnumerator _enumerator = new();
     private readonly FlashScanner _scanner = new();
     private readonly ObservableCollection<BlockTileItem> _blockTiles = [];
-    private readonly List<ChunkResult> _liveChunks = [];
+    private readonly List<ChunkResult?> _liveChunks = [];
+    private readonly DispatcherTimer _liveTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly Stopwatch _scanStopwatch = new();
+    private readonly Stopwatch _blockStopwatch = new();
 
     private CancellationTokenSource? _scanCts;
     private ScanReport? _lastReport;
@@ -35,6 +40,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         BlockMapItems.ItemsSource = _blockTiles;
+        _liveTimer.Tick += LiveTimer_Tick;
         RefreshDrives(preserveSelection: false);
     }
 
@@ -119,6 +125,11 @@ public partial class MainWindow : Window
         RangesDataGrid.ItemsSource = null;
         PlannedPartitionsGrid.ItemsSource = null;
         PartitionWarningText.Text = string.Empty;
+        DiagnosticLogBox.Clear();
+        CapacityValueText.Text = $"— / {drive.SizeGB:F2} ГБ";
+        WriteSpeedText.Text = "— МБ/с";
+        ReadSpeedText.Text = "— МБ/с";
+        CurrentSpeedBadge.Text = "0.0 МБ/с";
         UpdateControlStates();
 
         int expectedTiles = (int)Math.Max(1, drive.SizeBytes / chunkSizeBytes);
@@ -130,10 +141,16 @@ public partial class MainWindow : Window
         }
 
         _scanCts = new CancellationTokenSource();
+        _scanStopwatch.Restart();
+        _blockStopwatch.Restart();
+        _liveTimer.Start();
+
         ScanProgressBar.Value = 0;
         StatusTextBlock.Text = "Открытие накопителя...";
+        LiveStatsTextBlock.Text = "Время: 00:00";
         VerdictText.Text = "Идёт проверка...";
         VerdictText.Foreground = Brushes.LightGray;
+        AppendLog($"Выбран диск: {drive.DisplayName} (блок {chunkSizeBytes / (1024 * 1024)} МБ)");
 
         var progress = new Progress<ScanProgress>(p =>
         {
@@ -145,9 +162,20 @@ public partial class MainWindow : Window
                 CurrentSpeedBadge.Text = $"{p.CurrentSpeedMBps:F1} МБ/с";
             }
 
-            if (p.LatestChunk is { } chunk)
+            if (!string.IsNullOrWhiteSpace(p.LogEntry))
             {
-                UpsertLiveChunk(chunk, tileStep);
+                AppendLog(p.LogEntry);
+            }
+
+            if (p.LatestChunk is null)
+            {
+                _blockStopwatch.Restart();
+            }
+            else
+            {
+                _blockStopwatch.Restart();
+                UpsertLiveChunk(p.LatestChunk, tileStep);
+                UpdateLiveMetrics();
                 RedrawSpeedChart();
             }
         });
@@ -170,10 +198,15 @@ public partial class MainWindow : Window
             StatusTextBlock.Text = $"Ошибка: {ex.Message}";
             VerdictText.Text = "Ошибка доступа";
             VerdictText.Foreground = BadBrush;
+            AppendLog($"КРИТИЧЕСКАЯ ОШИБКА: {ex.Message}");
             MessageBox.Show(ex.Message, "Ошибка диагностики", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
+            _liveTimer.Stop();
+            _scanStopwatch.Stop();
+            _blockStopwatch.Stop();
+            UpdateLiveStatsLabel();
             _scanCts?.Dispose();
             _scanCts = null;
             _isBusy = false;
@@ -198,7 +231,7 @@ public partial class MainWindow : Window
     {
         while (_liveChunks.Count <= chunk.Index)
         {
-            _liveChunks.Add(chunk);
+            _liveChunks.Add(null);
         }
         _liveChunks[chunk.Index] = chunk;
 
@@ -209,13 +242,27 @@ public partial class MainWindow : Window
             int endIdx = Math.Min(_liveChunks.Count, startIdx + tileStep);
             var aggregateHealth = AggregateTileHealth(startIdx, endIdx);
 
+            ChunkResult? first = null;
+            ChunkResult? last = null;
+            for (int i = startIdx; i < endIdx; i++)
+            {
+                if (_liveChunks[i] is { } item)
+                {
+                    first ??= item;
+                    last = item;
+                }
+            }
+
+            if (first is null || last is null) return;
+
             var tile = _blockTiles[tileIdx];
             tile.Brush = GetChunkBrush(aggregateHealth);
-            double startGb = _liveChunks[startIdx].OffsetBytes / (1024.0 * 1024.0 * 1024.0);
-            double endGb = (_liveChunks[endIdx - 1].OffsetBytes + _liveChunks[endIdx - 1].LengthBytes) / (1024.0 * 1024.0 * 1024.0);
+            double startGb = first.OffsetBytes / (1024.0 * 1024.0 * 1024.0);
+            double endGb = (last.OffsetBytes + last.LengthBytes) / (1024.0 * 1024.0 * 1024.0);
             tile.Tooltip = $"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(aggregateHealth)}" +
                            (chunk.WriteSpeedMBps is double ws ? $" | Запись: {ws:F1} МБ/с" : "") +
-                           (chunk.ReadSpeedMBps is double rs ? $" | Чтение: {rs:F1} МБ/с" : "");
+                           (chunk.ReadSpeedMBps is double rs ? $" | Чтение: {rs:F1} МБ/с" : "") +
+                           (!string.IsNullOrWhiteSpace(chunk.Details) ? $" | {chunk.Details}" : "");
         }
     }
 
@@ -224,13 +271,73 @@ public partial class MainWindow : Window
         var result = ChunkHealth.Pending;
         for (int i = startIdx; i < endIdx; i++)
         {
-            var h = _liveChunks[i].Health;
+            if (_liveChunks[i] is not { } item) continue;
+            var h = item.Health;
             if (GetHealthSeverity(h) > GetHealthSeverity(result))
             {
                 result = h;
             }
         }
         return result;
+    }
+
+    private void LiveTimer_Tick(object? sender, EventArgs e) => UpdateLiveStatsLabel();
+
+    private void UpdateLiveStatsLabel()
+    {
+        int written = 0, healthy = 0, bad = 0;
+        foreach (var c in _liveChunks)
+        {
+            if (c is null) continue;
+            switch (c.Health)
+            {
+                case ChunkHealth.Written: written++; break;
+                case ChunkHealth.Healthy: healthy++; break;
+                case ChunkHealth.BadWrite:
+                case ChunkHealth.BadRead:
+                case ChunkHealth.BadVerify:
+                case ChunkHealth.FakeWrap:
+                    bad++;
+                    break;
+            }
+        }
+
+        string totalElapsed = _scanStopwatch.Elapsed.ToString(@"mm\:ss");
+        string blockElapsed = _isBusy ? $" | Текущий блок: {_blockStopwatch.Elapsed.TotalSeconds:F1} с" : "";
+        LiveStatsTextBlock.Text = $"Записано: {written} | Живых: {healthy} | Битых: {bad} | Время: {totalElapsed}{blockElapsed}";
+    }
+
+    private void UpdateLiveMetrics()
+    {
+        double wSum = 0, wPeak = 0, rSum = 0, rPeak = 0;
+        int wc = 0, rc = 0;
+        long verifiedBytes = 0;
+        foreach (var c in _liveChunks)
+        {
+            if (c is null) continue;
+            if (c.WriteSpeedMBps is double ws) { wSum += ws; wc++; if (ws > wPeak) wPeak = ws; }
+            if (c.ReadSpeedMBps is double rs) { rSum += rs; rc++; if (rs > rPeak) rPeak = rs; }
+            if (c.Health == ChunkHealth.Healthy) verifiedBytes += c.LengthBytes;
+        }
+
+        if (wc > 0) WriteSpeedText.Text = $"{wSum / wc:F1} / {wPeak:F1} МБ/с";
+        if (rc > 0) ReadSpeedText.Text = $"{rSum / rc:F1} / {rPeak:F1} МБ/с";
+        if (SelectedDrive is { } d && verifiedBytes > 0)
+        {
+            CapacityValueText.Text = $"{verifiedBytes / (1024.0 * 1024.0 * 1024.0):F2} ГБ / {d.SizeGB:F2} ГБ";
+        }
+        UpdateLiveStatsLabel();
+    }
+
+    private void AppendLog(string message)
+    {
+        string line = $"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}";
+        DiagnosticLogBox.AppendText(line);
+        if (DiagnosticLogBox.LineCount > 600)
+        {
+            DiagnosticLogBox.Text = DiagnosticLogBox.Text[^Math.Min(DiagnosticLogBox.Text.Length, 24000)..];
+        }
+        DiagnosticLogBox.ScrollToEnd();
     }
 
     private static int GetHealthSeverity(ChunkHealth h) => h switch
@@ -488,7 +595,7 @@ public partial class MainWindow : Window
         int step = Math.Max(1, _liveChunks.Count / 400);
         for (int i = 0; i < _liveChunks.Count; i += step)
         {
-            var c = _liveChunks[i];
+            if (_liveChunks[i] is not { } c) continue;
             double x = padLeft + (_liveChunks.Count <= 1 ? 0 : (i / (double)(Math.Max(_liveChunks.Count - 1, 1))) * plotW);
 
             if (c.WriteSpeedMBps is double ws)
