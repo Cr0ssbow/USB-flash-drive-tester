@@ -1,0 +1,187 @@
+using FlashTest.Core.Abstractions;
+using FlashTest.Core.Diagnostics;
+
+namespace FlashTest.Core.Tests;
+
+public class FlashScannerTests
+{
+    private sealed class SimulatedBlockDevice : IBlockDevice
+    {
+        private readonly byte[] _backing;
+        private readonly long _wrapCapacityBytes;
+        private readonly Func<long, bool>? _failWriteAt;
+        private readonly Func<long, bool>? _failReadAt;
+        private readonly Func<long, bool>? _corruptReadAt;
+
+        public SimulatedBlockDevice(
+            long reportedSizeBytes,
+            int sectorSize = 512,
+            long? wrapCapacityBytes = null,
+            Func<long, bool>? failWriteAt = null,
+            Func<long, bool>? failReadAt = null,
+            Func<long, bool>? corruptReadAt = null)
+        {
+            SizeBytes = reportedSizeBytes;
+            SectorSize = sectorSize;
+            _wrapCapacityBytes = wrapCapacityBytes ?? reportedSizeBytes;
+            _backing = new byte[_wrapCapacityBytes];
+            _failWriteAt = failWriteAt;
+            _failReadAt = failReadAt;
+            _corruptReadAt = corruptReadAt;
+        }
+
+        public long SizeBytes { get; }
+        public int SectorSize { get; }
+
+        public Task<int> ReadAsync(long offsetBytes, Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (_failReadAt?.Invoke(offsetBytes) == true)
+            {
+                throw new IOException($"Simulated read error at {offsetBytes}");
+            }
+
+            long physicalOffset = offsetBytes % _wrapCapacityBytes;
+            int toCopy = (int)Math.Min(buffer.Length, _wrapCapacityBytes - physicalOffset);
+            _backing.AsSpan((int)physicalOffset, toCopy).CopyTo(buffer.Span);
+
+            if (_corruptReadAt?.Invoke(offsetBytes) == true)
+            {
+                buffer.Span[0] ^= 0xAA;
+            }
+
+            return Task.FromResult(buffer.Length);
+        }
+
+        public Task WriteAsync(long offsetBytes, ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (_failWriteAt?.Invoke(offsetBytes) == true)
+            {
+                throw new IOException($"Simulated write error at {offsetBytes}");
+            }
+
+            long physicalOffset = offsetBytes % _wrapCapacityBytes;
+            int toCopy = (int)Math.Min(buffer.Length, _wrapCapacityBytes - physicalOffset);
+            buffer.Span.Slice(0, toCopy).CopyTo(_backing.AsSpan((int)physicalOffset, toCopy));
+            return Task.CompletedTask;
+        }
+
+        public void Flush() { }
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public async Task ScanAsync_HealthyDrive_ReportsFullCapacityAndSingleHealthyRange()
+    {
+        const int chunkSize = 64 * 1024;
+        const long totalSize = 1024 * 1024; // 1 MB (16 chunks)
+        await using var device = new SimulatedBlockDevice(totalSize);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.Equal(totalSize, report.ReportedCapacityBytes);
+        Assert.Equal(totalSize, report.RealUsableBytes);
+        Assert.Empty(report.BadRanges);
+        var healthy = Assert.Single(report.HealthyRanges);
+        Assert.Equal(0, healthy.StartBytes);
+        Assert.Equal(totalSize, healthy.EndBytes);
+        Assert.Equal(16, report.Chunks.Count);
+        Assert.All(report.Chunks, c => Assert.Equal(ChunkHealth.Healthy, c.Health));
+    }
+
+    [Fact]
+    public async Task ScanAsync_StopsWritingAfterCutoff_ReportsHealthyAndBadRange()
+    {
+        const int chunkSize = 64 * 1024;
+        const long totalSize = 16 * chunkSize;
+        const long cutoff = 6 * chunkSize;
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            failWriteAt: offset => offset >= cutoff);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.Equal(cutoff, report.RealUsableBytes);
+
+        var healthy = Assert.Single(report.HealthyRanges);
+        Assert.Equal(0, healthy.StartBytes);
+        Assert.Equal(cutoff, healthy.EndBytes);
+
+        var bad = Assert.Single(report.BadRanges);
+        Assert.Equal(cutoff, bad.StartBytes);
+        Assert.Equal(totalSize, bad.EndBytes);
+    }
+
+    [Fact]
+    public async Task ScanAsync_FragmentedBadZones_MergesAdjacentAndPreservesHealthyIslands()
+    {
+        const int chunkSize = 64 * 1024;
+        const long totalSize = 16 * chunkSize;
+        // Bad: [4..6) via corrupt read, [12..14) via read IO error
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            corruptReadAt: offset => offset >= 4 * chunkSize && offset < 6 * chunkSize,
+            failReadAt: offset => offset >= 12 * chunkSize && offset < 14 * chunkSize);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.Equal(12 * chunkSize, report.RealUsableBytes);
+        Assert.Equal(3, report.HealthyRanges.Count);
+        Assert.Equal((0L, 4L * chunkSize), (report.HealthyRanges[0].StartBytes, report.HealthyRanges[0].EndBytes));
+        Assert.Equal((6L * chunkSize, 12L * chunkSize), (report.HealthyRanges[1].StartBytes, report.HealthyRanges[1].EndBytes));
+        Assert.Equal((14L * chunkSize, 16L * chunkSize), (report.HealthyRanges[2].StartBytes, report.HealthyRanges[2].EndBytes));
+
+        Assert.Equal(2, report.BadRanges.Count);
+        Assert.Equal((4L * chunkSize, 6L * chunkSize), (report.BadRanges[0].StartBytes, report.BadRanges[0].EndBytes));
+        Assert.Equal((12L * chunkSize, 14L * chunkSize), (report.BadRanges[1].StartBytes, report.BadRanges[1].EndBytes));
+    }
+
+    [Fact]
+    public async Task ScanAsync_WrapAroundFakeDrive_DetectsRealCapacityAndMarksFakeTail()
+    {
+        const int chunkSize = 64 * 1024;
+        const long reportedSize = 16 * chunkSize;
+        const long realSize = 6 * chunkSize;
+        await using var device = new SimulatedBlockDevice(
+            reportedSize,
+            wrapCapacityBytes: realSize);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.True(report.IsFakeWrapDetected);
+        Assert.Equal(realSize, report.RealUsableBytes);
+
+        var healthy = Assert.Single(report.HealthyRanges);
+        Assert.Equal(0, healthy.StartBytes);
+        Assert.Equal(realSize, healthy.EndBytes);
+
+        var bad = Assert.Single(report.BadRanges);
+        Assert.Equal(realSize, bad.StartBytes);
+        Assert.Equal(reportedSize, bad.EndBytes);
+        Assert.Equal(ChunkHealth.FakeWrap, bad.Health);
+    }
+
+    [Fact]
+    public async Task ScanAsync_ReadOnlyMode_DoesNotWriteAndMeasuresReadRanges()
+    {
+        const int chunkSize = 64 * 1024;
+        const long totalSize = 8 * chunkSize;
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            failWriteAt: _ => throw new InvalidOperationException("Must not write in read-only mode"),
+            failReadAt: offset => offset >= 5 * chunkSize);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.ReadOnlySpeedTest, chunkSize));
+
+        Assert.Equal(5 * chunkSize, report.RealUsableBytes);
+        var healthy = Assert.Single(report.HealthyRanges);
+        Assert.Equal((0L, 5L * chunkSize), (healthy.StartBytes, healthy.EndBytes));
+        var bad = Assert.Single(report.BadRanges);
+        Assert.Equal((5L * chunkSize, totalSize), (bad.StartBytes, bad.EndBytes));
+    }
+}

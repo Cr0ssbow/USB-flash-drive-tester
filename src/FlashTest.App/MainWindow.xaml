@@ -1,0 +1,401 @@
+﻿<Window x:Class="FlashTest.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FlashTest — Диагностика и восстановление USB-флешек"
+        Width="1220" Height="820" MinWidth="980" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="#0D1117" Foreground="#E6EDF3"
+        FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style TargetType="Border" x:Key="CardStyle">
+            <Setter Property="Background" Value="#161B22"/>
+            <Setter Property="BorderBrush" Value="#30363D"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="PrimaryButton">
+            <Setter Property="Background" Value="#238636"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#2EA043"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Background" Value="#21262D"/>
+                                <Setter Property="Foreground" Value="#6E7681"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="SecondaryButton">
+            <Setter Property="Background" Value="#21262D"/>
+            <Setter Property="Foreground" Value="#E6EDF3"/>
+            <Setter Property="BorderBrush" Value="#30363D"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#30363D"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#6E7681"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button" x:Key="DangerButton" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#B62324"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#DA3633"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Background" Value="#21262D"/>
+                                <Setter Property="Foreground" Value="#6E7681"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="#0D1117"/>
+            <Setter Property="Foreground" Value="#E6EDF3"/>
+            <Setter Property="BorderBrush" Value="#30363D"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="RowBackground" Value="#0D1117"/>
+            <Setter Property="AlternatingRowBackground" Value="#161B22"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#21262D"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#161B22"/>
+            <Setter Property="Foreground" Value="#8B949E"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="BorderBrush" Value="#30363D"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Drive Selection & Controls -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="USB-накопитель (ручной выбор):" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Margin="0,0,10,0"/>
+
+                    <ComboBox x:Name="DriveComboBox" Grid.Column="1" Height="34"
+                              VerticalContentAlignment="Center" Padding="8,4"
+                              DisplayMemberPath="DisplayName"
+                              SelectionChanged="DriveComboBox_SelectionChanged"
+                              Margin="0,0,10,0"/>
+
+                    <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="Обновить список"
+                            Style="{StaticResource SecondaryButton}"
+                            Click="RefreshDrivesButton_Click" Margin="0,0,10,0"/>
+
+                    <Button x:Name="StartScanButton" Grid.Column="3" Content="Начать диагностику"
+                            Style="{StaticResource PrimaryButton}"
+                            IsEnabled="False"
+                            Click="StartScanButton_Click" Margin="0,0,8,0"/>
+
+                    <Button x:Name="StopScanButton" Grid.Column="4" Content="Остановить"
+                            Style="{StaticResource DangerButton}"
+                            IsEnabled="False"
+                            Click="StopScanButton_Click"/>
+                </Grid>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Text="Режим:" VerticalAlignment="Center" Foreground="#8B949E" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="ScanModeComboBox" Width="320" Height="30" VerticalContentAlignment="Center"
+                              SelectedIndex="0" Margin="0,0,18,0">
+                        <ComboBoxItem Content="Полная проверка (Запись + Чтение) — стирает данные!" Tag="Full"/>
+                        <ComboBoxItem Content="Только чтение и скорость (безопасно для файлов)" Tag="ReadOnly"/>
+                    </ComboBox>
+
+                    <TextBlock Text="Размер блока:" VerticalAlignment="Center" Foreground="#8B949E" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="ChunkSizeComboBox" Width="110" Height="30" VerticalContentAlignment="Center"
+                              SelectedIndex="1" Margin="0,0,18,0">
+                        <ComboBoxItem Content="4 МБ" Tag="4"/>
+                        <ComboBoxItem Content="16 МБ" Tag="16"/>
+                        <ComboBoxItem Content="64 МБ" Tag="64"/>
+                    </ComboBox>
+
+                    <TextBlock x:Name="DriveNoticeText"
+                               Text="Автовыбор отключён: выберите флешку вручную. Системные и внутренние диски скрыты."
+                               VerticalAlignment="Center" Foreground="#8B949E" FontSize="12"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Row 1: Progress bar -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="12,10" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                    <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <ProgressBar x:Name="ScanProgressBar" Height="10" Minimum="0" Maximum="100" Value="0"
+                                 Background="#21262D" Foreground="#2EA043" BorderThickness="0"/>
+                </StackPanel>
+                <TextBlock x:Name="CurrentSpeedBadge" Grid.Column="1" Text="0.0 МБ/с"
+                           FontSize="18" FontWeight="Bold" Foreground="#58A6FF" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <!-- Row 2: KPI Summary -->
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="Реальная память / Заявлено" Foreground="#8B949E" FontSize="12"/>
+                    <TextBlock x:Name="CapacityValueText" Text="— / —" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="Скорость записи (средн. / пик)" Foreground="#8B949E" FontSize="12"/>
+                    <TextBlock x:Name="WriteSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#58A6FF" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="Скорость чтения (средн. / пик)" Foreground="#8B949E" FontSize="12"/>
+                    <TextBlock x:Name="ReadSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#3FB950" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="Диагноз накопителя" Foreground="#8B949E" FontSize="12"/>
+                    <TextBlock x:Name="VerdictText" Text="Не проверено" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Row 3: Charts + Ranges -->
+        <Grid Grid.Row="3" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.15*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="0.85*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Block Map + Speed Chart -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Карта блоков памяти (от 0 ГБ до конца)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="BlockMapItems">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="14" Height="14" Margin="1.5" CornerRadius="2"
+                                                Background="{Binding Brush}" ToolTip="{Binding Tooltip}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                            <Border Width="12" Height="12" Background="#2EA043" CornerRadius="2" Margin="0,0,5,0"/>
+                            <TextBlock Text="Живой" Foreground="#8B949E" FontSize="11" Margin="0,0,14,0"/>
+                            <Border Width="12" Height="12" Background="#F85149" CornerRadius="2" Margin="0,0,5,0"/>
+                            <TextBlock Text="Битый (ошибка записи/чтения/данных)" Foreground="#8B949E" FontSize="11" Margin="0,0,14,0"/>
+                            <Border Width="12" Height="12" Background="#D29922" CornerRadius="2" Margin="0,0,5,0"/>
+                            <TextBlock Text="Поддельный объём (зациклен)" Foreground="#8B949E" FontSize="11"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="График скорости по объёму (МБ/с)" FontWeight="SemiBold" Margin="0,0,18,0"/>
+                            <TextBlock Text="■ Запись" Foreground="#58A6FF" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="■ Чтение" Foreground="#3FB950" FontSize="12" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Canvas x:Name="SpeedChartCanvas" Grid.Row="1" Background="#0D1117" ClipToBounds="True"
+                                SizeChanged="SpeedChartCanvas_SizeChanged"/>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Right: Bad/Healthy Ranges Table -->
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Карта разделов (с какого по какой ГБ живые и битые)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <DataGrid x:Name="RangesDataGrid" Grid.Row="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="От (ГБ)" Binding="{Binding StartGBText}" Width="75"/>
+                            <DataGridTextColumn Header="До (ГБ)" Binding="{Binding EndGBText}" Width="75"/>
+                            <DataGridTextColumn Header="Объём" Binding="{Binding LengthGBText}" Width="80"/>
+                            <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
+                            <DataGridTextColumn Header="Детали" Binding="{Binding Details}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Row 4: Recovery Partitioning Panel -->
+        <Border Grid.Row="4" Style="{StaticResource CardStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="4. Сборка живых участков в разделы:" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                    <RadioButton x:Name="SingleLargestRadio" Content="Один самый большой живой раздел"
+                                 Foreground="#E6EDF3" IsChecked="True" Margin="0,0,0,5"
+                                 Checked="PartitionOptionChanged"/>
+                    <RadioButton x:Name="AllHealthyRadio" Content="Все живые разделы (отдельными томами)"
+                                 Foreground="#E6EDF3" Margin="0,0,0,8"
+                                 Checked="PartitionOptionChanged"/>
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Таблица:" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="TableStyleComboBox" Width="110" SelectedIndex="0"
+                                  SelectionChanged="PartitionOptionChanged" Margin="0,0,12,0">
+                            <ComboBoxItem Content="GPT" Tag="GPT"/>
+                            <ComboBoxItem Content="MBR" Tag="MBR"/>
+                        </ComboBox>
+
+                        <TextBlock Text="ФС:" Foreground="#8B949E" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="FileSystemComboBox" Width="100" SelectedIndex="0"
+                                  SelectionChanged="PartitionOptionChanged">
+                            <ComboBoxItem Content="exFAT" Tag="EXFAT"/>
+                            <ComboBoxItem Content="NTFS" Tag="NTFS"/>
+                            <ComboBoxItem Content="FAT32" Tag="FAT32"/>
+                        </ComboBox>
+                    </StackPanel>
+                </StackPanel>
+
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="96"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Предпросмотр создаваемых разделов:" Foreground="#8B949E" FontSize="12" Margin="0,0,0,4"/>
+                    <DataGrid x:Name="PlannedPartitionsGrid" Grid.Row="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="35"/>
+                            <DataGridTextColumn Header="Метка" Binding="{Binding Label}" Width="90"/>
+                            <DataGridTextColumn Header="Начало (ГБ)" Binding="{Binding OffsetGBText}" Width="95"/>
+                            <DataGridTextColumn Header="Конец (ГБ)" Binding="{Binding EndGBText}" Width="95"/>
+                            <DataGridTextColumn Header="Размер (ГБ)" Binding="{Binding SizeGBText}" Width="95"/>
+                            <DataGridTextColumn Header="ФС" Binding="{Binding FileSystemText}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="PartitionWarningText" Grid.Row="2" Foreground="#D29922" FontSize="11"
+                               TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </Grid>
+
+                <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                    <Button x:Name="ApplyPartitionsButton"
+                            Content="Создать разделы&#x0a;и отформатировать"
+                            Style="{StaticResource DangerButton}"
+                            Width="185" Height="56"
+                            IsEnabled="False"
+                            Click="ApplyPartitionsButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
