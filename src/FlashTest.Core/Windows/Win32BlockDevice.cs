@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using FlashTest.Core.Abstractions;
 using FlashTest.Core.Models;
 using Microsoft.Win32.SafeHandles;
@@ -7,10 +8,14 @@ using Microsoft.Win32.SafeHandles;
 namespace FlashTest.Core.Windows;
 
 /// <summary>
-/// Unbuffered Win32 raw block device access (\\.\PhysicalDriveN) with volume locking.
+/// Unbuffered Win32 raw block device access (\\.\PhysicalDriveN) with overlapped timeout/cancellation support.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed unsafe class Win32BlockDevice : IBlockDevice
 {
+    private const int MaxTransferBytes = 1024 * 1024; // 1 MiB sub-transfers for responsive timeout/cancel
+    private const int PerTransferTimeoutMs = 12_000;  // 12 seconds per 1 MiB (< 0.08 MB/s = stalled)
+
     private readonly SafeFileHandle _handle;
     private readonly List<SafeFileHandle> _lockedVolumes = [];
     private bool _disposed;
@@ -45,7 +50,9 @@ public sealed unsafe class Win32BlockDevice : IBlockDevice
             ? (Win32Native.GENERIC_READ | Win32Native.GENERIC_WRITE)
             : Win32Native.GENERIC_READ;
 
-        uint flags = Win32Native.FILE_FLAG_NO_BUFFERING | (writeAccess ? Win32Native.FILE_FLAG_WRITE_THROUGH : 0);
+        uint flags = Win32Native.FILE_FLAG_NO_BUFFERING
+                   | Win32Native.FILE_FLAG_OVERLAPPED
+                   | (writeAccess ? Win32Native.FILE_FLAG_WRITE_THROUGH : 0);
 
         var handle = Win32Native.CreateFileW(
             drive.DevicePath,
@@ -71,22 +78,38 @@ public sealed unsafe class Win32BlockDevice : IBlockDevice
         cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        void* aligned = NativeMemory.AlignedAlloc((nuint)buffer.Length, (nuint)Math.Max(4096, SectorSize));
+        int alignment = Math.Max(4096, SectorSize);
+        int sliceMax = AlignDown(MaxTransferBytes, Math.Max(512, SectorSize));
+        int allocSize = Math.Min(buffer.Length, sliceMax);
+        void* aligned = NativeMemory.AlignedAlloc((nuint)allocSize, (nuint)alignment);
+
         try
         {
-            if (!Win32Native.SetFilePointerEx(_handle, offsetBytes, out _, 0))
+            using var ioEvent = new ManualResetEvent(false);
+            int totalRead = 0;
+
+            while (totalRead < buffer.Length)
             {
-                throw new IOException($"Ошибка позиционирования чтения на {offsetBytes}", new Win32Exception(Marshal.GetLastWin32Error()));
+                cancellationToken.ThrowIfCancellationRequested();
+                int toRead = Math.Min(allocSize, buffer.Length - totalRead);
+                uint transferred = ExecuteOverlappedIo(
+                    isWrite: false,
+                    offsetBytes + totalRead,
+                    aligned,
+                    (uint)toRead,
+                    ioEvent,
+                    cancellationToken);
+
+                new ReadOnlySpan<byte>(aligned, (int)transferred).CopyTo(buffer.Span.Slice(totalRead));
+                totalRead += (int)transferred;
+
+                if (transferred < toRead)
+                {
+                    break;
+                }
             }
 
-            if (!Win32Native.ReadFile(_handle, (IntPtr)aligned, (uint)buffer.Length, out uint bytesRead, IntPtr.Zero))
-            {
-                int err = Marshal.GetLastWin32Error();
-                throw new IOException($"Ошибка чтения по смещению {offsetBytes} (Win32 {err})", new Win32Exception(err));
-            }
-
-            new ReadOnlySpan<byte>(aligned, (int)bytesRead).CopyTo(buffer.Span);
-            return Task.FromResult((int)bytesRead);
+            return Task.FromResult(totalRead);
         }
         finally
         {
@@ -99,20 +122,36 @@ public sealed unsafe class Win32BlockDevice : IBlockDevice
         cancellationToken.ThrowIfCancellationRequested();
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        void* aligned = NativeMemory.AlignedAlloc((nuint)buffer.Length, (nuint)Math.Max(4096, SectorSize));
+        int alignment = Math.Max(4096, SectorSize);
+        int sliceMax = AlignDown(MaxTransferBytes, Math.Max(512, SectorSize));
+        int allocSize = Math.Min(buffer.Length, sliceMax);
+        void* aligned = NativeMemory.AlignedAlloc((nuint)allocSize, (nuint)alignment);
+
         try
         {
-            buffer.Span.CopyTo(new Span<byte>(aligned, buffer.Length));
+            using var ioEvent = new ManualResetEvent(false);
+            int totalWritten = 0;
 
-            if (!Win32Native.SetFilePointerEx(_handle, offsetBytes, out _, 0))
+            while (totalWritten < buffer.Length)
             {
-                throw new IOException($"Ошибка позиционирования записи на {offsetBytes}", new Win32Exception(Marshal.GetLastWin32Error()));
-            }
+                cancellationToken.ThrowIfCancellationRequested();
+                int toWrite = Math.Min(allocSize, buffer.Length - totalWritten);
+                buffer.Span.Slice(totalWritten, toWrite).CopyTo(new Span<byte>(aligned, toWrite));
 
-            if (!Win32Native.WriteFile(_handle, (IntPtr)aligned, (uint)buffer.Length, out uint written, IntPtr.Zero) || written != buffer.Length)
-            {
-                int err = Marshal.GetLastWin32Error();
-                throw new IOException($"Ошибка записи по смещению {offsetBytes} (Win32 {err})", new Win32Exception(err));
+                uint transferred = ExecuteOverlappedIo(
+                    isWrite: true,
+                    offsetBytes + totalWritten,
+                    aligned,
+                    (uint)toWrite,
+                    ioEvent,
+                    cancellationToken);
+
+                if (transferred != toWrite)
+                {
+                    throw new IOException($"Неполная запись по смещению {offsetBytes + totalWritten}: записано {transferred} из {toWrite} Б.");
+                }
+
+                totalWritten += (int)transferred;
             }
 
             return Task.CompletedTask;
@@ -121,6 +160,66 @@ public sealed unsafe class Win32BlockDevice : IBlockDevice
         {
             NativeMemory.AlignedFree(aligned);
         }
+    }
+
+    private uint ExecuteOverlappedIo(
+        bool isWrite,
+        long offsetBytes,
+        void* alignedBuffer,
+        uint length,
+        ManualResetEvent ioEvent,
+        CancellationToken cancellationToken)
+    {
+        ioEvent.Reset();
+
+        var overlapped = new NativeOverlapped
+        {
+            OffsetLow = unchecked((int)(offsetBytes & 0xFFFFFFFFL)),
+            OffsetHigh = unchecked((int)((offsetBytes >> 32) & 0xFFFFFFFFL)),
+            EventHandle = ioEvent.SafeWaitHandle.DangerousGetHandle()
+        };
+
+        bool started = isWrite
+            ? Win32Native.WriteFile(_handle, (IntPtr)alignedBuffer, length, out uint immediateBytes, &overlapped)
+            : Win32Native.ReadFile(_handle, (IntPtr)alignedBuffer, length, out immediateBytes, &overlapped);
+
+        if (started)
+        {
+            return immediateBytes;
+        }
+
+        int err = Marshal.GetLastWin32Error();
+        if (err != Win32Native.ERROR_IO_PENDING)
+        {
+            string op = isWrite ? "записи" : "чтения";
+            throw new IOException($"Ошибка {op} по смещению {offsetBytes} (Win32 {err})", new Win32Exception(err));
+        }
+
+        WaitHandle[] handles = [ioEvent, cancellationToken.WaitHandle];
+        int waitResult = WaitHandle.WaitAny(handles, PerTransferTimeoutMs);
+
+        if (waitResult == 0)
+        {
+            if (!Win32Native.GetOverlappedResult(_handle, &overlapped, out uint transferred, bWait: false))
+            {
+                int asyncErr = Marshal.GetLastWin32Error();
+                string op = isWrite ? "записи" : "чтения";
+                throw new IOException($"Ошибка {op} по смещению {offsetBytes} (Win32 {asyncErr})", new Win32Exception(asyncErr));
+            }
+            return transferred;
+        }
+
+        // Cancel pending kernel I/O and wait until the driver releases the buffer before freeing native memory
+        Win32Native.CancelIoEx(_handle, &overlapped);
+        Win32Native.GetOverlappedResult(_handle, &overlapped, out _, bWait: true);
+
+        if (waitResult == 1)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+
+        string action = isWrite ? "записи" : "чтения";
+        throw new IOException($"Тайм-аут {action} по смещению {offsetBytes / (1024.0 * 1024.0 * 1024.0):F2} ГБ (накопитель не отвечает > {PerTransferTimeoutMs / 1000} с)");
     }
 
     public void Flush()
@@ -179,4 +278,6 @@ public sealed unsafe class Win32BlockDevice : IBlockDevice
         Dispose();
         return ValueTask.CompletedTask;
     }
+
+    private static int AlignDown(int value, int alignment) => Math.Max(alignment, (value / alignment) * alignment);
 }

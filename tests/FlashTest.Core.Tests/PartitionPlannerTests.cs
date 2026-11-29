@@ -143,3 +143,4 @@ public class PartitionPlannerTests
         Assert.NotEmpty(plan.Warnings);
     }
 }
+

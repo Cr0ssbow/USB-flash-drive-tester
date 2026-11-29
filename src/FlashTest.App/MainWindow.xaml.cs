@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -15,6 +15,7 @@ namespace FlashTest.App;
 public partial class MainWindow : Window
 {
     private static readonly SolidColorBrush PendingBrush = Freeze(Color.FromRgb(45, 51, 59));
+    private static readonly SolidColorBrush WrittenBrush = Freeze(Color.FromRgb(56, 139, 253));
     private static readonly SolidColorBrush HealthyBrush = Freeze(Color.FromRgb(46, 160, 67));
     private static readonly SolidColorBrush BadBrush = Freeze(Color.FromRgb(248, 81, 73));
     private static readonly SolidColorBrush FakeWrapBrush = Freeze(Color.FromRgb(210, 153, 34));
@@ -139,7 +140,10 @@ public partial class MainWindow : Window
             double pct = p.TotalSteps > 0 ? (p.CompletedSteps * 100.0 / p.TotalSteps) : 0;
             ScanProgressBar.Value = pct;
             StatusTextBlock.Text = $"{p.StatusMessage} ({pct:F1}%)";
-            CurrentSpeedBadge.Text = $"{p.CurrentSpeedMBps:F1} МБ/с";
+            if (p.CurrentSpeedMBps > 0)
+            {
+                CurrentSpeedBadge.Text = $"{p.CurrentSpeedMBps:F1} МБ/с";
+            }
 
             if (p.LatestChunk is { } chunk)
             {
@@ -184,6 +188,12 @@ public partial class MainWindow : Window
         StopScanButton.IsEnabled = false;
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        _scanCts?.Cancel();
+        base.OnClosed(e);
+    }
+
     private void UpsertLiveChunk(ChunkResult chunk, int tileStep)
     {
         while (_liveChunks.Count <= chunk.Index)
@@ -195,15 +205,42 @@ public partial class MainWindow : Window
         int tileIdx = chunk.Index / tileStep;
         if (tileIdx >= 0 && tileIdx < _blockTiles.Count)
         {
+            int startIdx = tileIdx * tileStep;
+            int endIdx = Math.Min(_liveChunks.Count, startIdx + tileStep);
+            var aggregateHealth = AggregateTileHealth(startIdx, endIdx);
+
             var tile = _blockTiles[tileIdx];
-            tile.Brush = GetChunkBrush(chunk.Health);
-            double startGb = chunk.OffsetBytes / (1024.0 * 1024.0 * 1024.0);
-            double endGb = (chunk.OffsetBytes + chunk.LengthBytes) / (1024.0 * 1024.0 * 1024.0);
-            tile.Tooltip = $"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(chunk.Health)}" +
+            tile.Brush = GetChunkBrush(aggregateHealth);
+            double startGb = _liveChunks[startIdx].OffsetBytes / (1024.0 * 1024.0 * 1024.0);
+            double endGb = (_liveChunks[endIdx - 1].OffsetBytes + _liveChunks[endIdx - 1].LengthBytes) / (1024.0 * 1024.0 * 1024.0);
+            tile.Tooltip = $"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(aggregateHealth)}" +
                            (chunk.WriteSpeedMBps is double ws ? $" | Запись: {ws:F1} МБ/с" : "") +
                            (chunk.ReadSpeedMBps is double rs ? $" | Чтение: {rs:F1} МБ/с" : "");
         }
     }
+
+    private ChunkHealth AggregateTileHealth(int startIdx, int endIdx)
+    {
+        var result = ChunkHealth.Pending;
+        for (int i = startIdx; i < endIdx; i++)
+        {
+            var h = _liveChunks[i].Health;
+            if (GetHealthSeverity(h) > GetHealthSeverity(result))
+            {
+                result = h;
+            }
+        }
+        return result;
+    }
+
+    private static int GetHealthSeverity(ChunkHealth h) => h switch
+    {
+        ChunkHealth.Pending => 0,
+        ChunkHealth.Written => 1,
+        ChunkHealth.Healthy => 2,
+        ChunkHealth.FakeWrap => 3,
+        _ => 4
+    };
 
     private void ApplyFinalReport(ScanReport report, int tileStep)
     {
@@ -216,7 +253,7 @@ public partial class MainWindow : Window
             int endIdx = Math.Min(report.Chunks.Count, startIdx + tileStep);
             if (startIdx >= endIdx) break;
 
-            var worstHealth = ChunkHealth.Healthy;
+            var worstHealth = ChunkHealth.Pending;
             double? avgWrite = null;
             double? avgRead = null;
             int wc = 0, rc = 0;
@@ -225,7 +262,7 @@ public partial class MainWindow : Window
             for (int i = startIdx; i < endIdx; i++)
             {
                 var c = report.Chunks[i];
-                if (c.Health != ChunkHealth.Healthy)
+                if (GetHealthSeverity(c.Health) > GetHealthSeverity(worstHealth))
                 {
                     worstHealth = c.Health;
                 }
@@ -511,6 +548,7 @@ public partial class MainWindow : Window
 
     private static SolidColorBrush GetChunkBrush(ChunkHealth health) => health switch
     {
+        ChunkHealth.Written => WrittenBrush,
         ChunkHealth.Healthy => HealthyBrush,
         ChunkHealth.FakeWrap => FakeWrapBrush,
         ChunkHealth.Pending => PendingBrush,
@@ -519,6 +557,7 @@ public partial class MainWindow : Window
 
     private static string FormatHealth(ChunkHealth health) => health switch
     {
+        ChunkHealth.Written => "Записано (ждёт проверки)",
         ChunkHealth.Healthy => "Живой",
         ChunkHealth.BadWrite => "Битый (ошибка записи)",
         ChunkHealth.BadRead => "Битый (ошибка чтения)",

@@ -21,3 +21,4 @@ description: >-
    - Never auto-select, probe, write to, or partition the user's real physical disks (`\\.\PhysicalDrive*` or drive letters) during development or automated verification.
    - All automated tests must use simulated/virtual `IBlockDevice` implementations (in-memory or temp-file-backed mocks), never real hardware drives.
    - Real USB flash drive testing is performed **manually by the user only**.
+

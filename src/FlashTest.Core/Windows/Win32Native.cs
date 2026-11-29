@@ -11,7 +11,9 @@ internal static class Win32Native
     public const uint FILE_SHARE_WRITE = 0x00000002;
     public const uint OPEN_EXISTING = 3;
     public const uint FILE_FLAG_NO_BUFFERING = 0x20000000;
+    public const uint FILE_FLAG_OVERLAPPED = 0x40000000;
     public const uint FILE_FLAG_WRITE_THROUGH = 0x80000000;
+    public const int ERROR_IO_PENDING = 997;
 
     public const uint FSCTL_LOCK_VOLUME = 0x00090018;
     public const uint FSCTL_UNLOCK_VOLUME = 0x0009001C;
@@ -44,21 +46,35 @@ internal static class Win32Native
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool ReadFile(
+    public static extern unsafe bool ReadFile(
         SafeFileHandle hFile,
         IntPtr lpBuffer,
         uint nNumberOfBytesToRead,
         out uint lpNumberOfBytesRead,
-        IntPtr lpOverlapped);
+        NativeOverlapped* lpOverlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    public static extern bool WriteFile(
+    public static extern unsafe bool WriteFile(
         SafeFileHandle hFile,
         IntPtr lpBuffer,
         uint nNumberOfBytesToWrite,
         out uint lpNumberOfBytesWritten,
-        IntPtr lpOverlapped);
+        NativeOverlapped* lpOverlapped);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern unsafe bool GetOverlappedResult(
+        SafeFileHandle hFile,
+        NativeOverlapped* lpOverlapped,
+        out uint lpNumberOfBytesTransferred,
+        [MarshalAs(UnmanagedType.Bool)] bool bWait);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern unsafe bool CancelIoEx(
+        SafeFileHandle hFile,
+        NativeOverlapped* lpOverlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -180,3 +196,4 @@ internal static class Win32Native
         [FieldOffset(32)] public PARTITION_INFORMATION_GPT Gpt;
     }
 }
+

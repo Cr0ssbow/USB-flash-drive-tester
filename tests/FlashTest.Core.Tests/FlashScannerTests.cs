@@ -32,6 +32,7 @@ public class FlashScannerTests
 
         public long SizeBytes { get; }
         public int SectorSize { get; }
+        public int WriteCallCount { get; private set; }
 
         public Task<int> ReadAsync(long offsetBytes, Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
@@ -54,6 +55,7 @@ public class FlashScannerTests
 
         public Task WriteAsync(long offsetBytes, ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
+            WriteCallCount++;
             if (_failWriteAt?.Invoke(offsetBytes) == true)
             {
                 throw new IOException($"Simulated write error at {offsetBytes}");
@@ -184,4 +186,54 @@ public class FlashScannerTests
         var bad = Assert.Single(report.BadRanges);
         Assert.Equal((5L * chunkSize, totalSize), (bad.StartBytes, bad.EndBytes));
     }
+
+    [Fact]
+    public async Task ScanAsync_FullMode_ReportsWrittenStatusDuringPass1AndPreWriteProgress()
+    {
+        const int chunkSize = 64 * 1024;
+        const long totalSize = 4 * chunkSize;
+        await using var device = new SimulatedBlockDevice(totalSize);
+
+        var seenPhases = new List<(ScanPhase Phase, ChunkHealth? Health)>();
+        var progress = new SynchronousProgress<ScanProgress>(p =>
+            seenPhases.Add((p.Phase, p.LatestChunk?.Health)));
+
+        var scanner = new FlashScanner();
+        await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize), progress);
+
+        Assert.Contains(seenPhases, x => x.Phase == ScanPhase.Writing && x.Health == ChunkHealth.Written);
+        Assert.Contains(seenPhases, x => x.Phase == ScanPhase.Verifying && x.Health == ChunkHealth.Healthy);
+    }
+
+    [Fact]
+    public async Task ScanAsync_LargeDeadZoneThenRecovery_ProbesAndBacktracksToExactRecoveryBoundary()
+    {
+        const int chunkSize = 64 * 1024;
+        const int totalChunks = 128;
+        const long totalSize = totalChunks * (long)chunkSize;
+
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            failWriteAt: offset => offset >= 20L * chunkSize && offset < 60L * chunkSize);
+
+        var scanner = new FlashScanner();
+        var report = await scanner.ScanAsync(device, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.Equal(88L * chunkSize, report.RealUsableBytes);
+        Assert.Equal(2, report.HealthyRanges.Count);
+        Assert.Equal((0L, 20L * chunkSize), (report.HealthyRanges[0].StartBytes, report.HealthyRanges[0].EndBytes));
+        Assert.Equal((60L * chunkSize, totalSize), (report.HealthyRanges[1].StartBytes, report.HealthyRanges[1].EndBytes));
+
+        var bad = Assert.Single(report.BadRanges);
+        Assert.Equal((20L * chunkSize, 60L * chunkSize), (bad.StartBytes, bad.EndBytes));
+
+        // Adaptive probing should have skipped most of the 40-chunk dead zone instead of hitting every chunk
+        Assert.True(device.WriteCallCount < totalChunks - 10, $"Expected adaptive skipping, actual WriteCallCount={device.WriteCallCount}");
+    }
+
+    private sealed class SynchronousProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
+    }
 }
+

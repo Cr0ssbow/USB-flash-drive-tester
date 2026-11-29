@@ -46,3 +46,4 @@ public sealed record PartitionPlan(
 {
     public long TotalPlannedBytes => Partitions.Sum(p => p.SizeBytes);
 }
+

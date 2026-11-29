@@ -25,3 +25,4 @@ dotnet build src/FlashTest.App/FlashTest.App.csproj -c Release
 ```
 
 После сборки исполняемый файл находится в `src/FlashTest.App/bin/Release/net10.0-windows/FlashTest.exe` (или запускается через `dotnet run --project src/FlashTest.App` из-под консоли с правами Администратора).
+

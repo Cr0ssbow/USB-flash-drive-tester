@@ -13,3 +13,4 @@ public interface IBlockDevice : IAsyncDisposable, IDisposable
     Task WriteAsync(long offsetBytes, ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default);
     void Flush();
 }
+

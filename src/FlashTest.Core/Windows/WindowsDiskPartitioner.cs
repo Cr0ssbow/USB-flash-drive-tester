@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using FlashTest.Core.Models;
 using FlashTest.Core.Partitioning;
 using Microsoft.Win32.SafeHandles;
@@ -11,6 +12,7 @@ namespace FlashTest.Core.Windows;
 /// <summary>
 /// Applies a <see cref="PartitionPlan"/> to a USB flash drive via Win32 IOCTLs and formats each healthy partition.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public static class WindowsDiskPartitioner
 {
     public static async Task ApplyPlanAsync(
@@ -287,3 +289,4 @@ public static class WindowsDiskPartitioner
         }
     }
 }
+

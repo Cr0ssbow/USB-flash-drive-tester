@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 using FlashTest.Core.Models;
 
@@ -7,6 +8,7 @@ namespace FlashTest.Core.Windows;
 /// <summary>
 /// Enumerates physical drives on Windows and safely identifies USB flash targets.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class WindowsDriveEnumerator
 {
     public IReadOnlyList<PhysicalDriveInfo> GetUsbFlashDrives()
@@ -269,3 +271,4 @@ public sealed class WindowsDriveEnumerator
         return count > 0 ? Encoding.ASCII.GetString(buffer, (int)offset, count).Trim() : string.Empty;
     }
 }
+

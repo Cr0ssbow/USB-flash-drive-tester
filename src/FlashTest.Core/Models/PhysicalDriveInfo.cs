@@ -23,3 +23,4 @@ public sealed record PhysicalDriveInfo(
     public string DisplayName =>
         $"[Диск {DiskNumber}] {Model} ({LettersDisplay}) — {SizeGB:F2} ГБ [{BusTypeName}]";
 }
+

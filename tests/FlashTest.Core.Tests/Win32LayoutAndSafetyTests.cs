@@ -1,9 +1,11 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using FlashTest.Core.Models;
 using FlashTest.Core.Windows;
 
 namespace FlashTest.Core.Tests;
 
+[SupportedOSPlatform("windows")]
 public class Win32LayoutAndSafetyTests
 {
     [Fact]
@@ -48,3 +50,4 @@ public class Win32LayoutAndSafetyTests
         Assert.Equal(2, BitConverter.ToInt32(raw, 4)); // PartitionCount = 2
     }
 }
+

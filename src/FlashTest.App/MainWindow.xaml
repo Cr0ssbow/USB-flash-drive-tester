@@ -1,4 +1,4 @@
-﻿<Window x:Class="FlashTest.App.MainWindow"
+<Window x:Class="FlashTest.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="FlashTest — Диагностика и восстановление USB-флешек"
@@ -280,12 +280,14 @@
                             </ItemsControl>
                         </ScrollViewer>
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                            <Border Width="12" Height="12" Background="#388BFD" CornerRadius="2" Margin="0,0,5,0"/>
+                            <TextBlock Text="Записано (ждёт проверки)" Foreground="#8B949E" FontSize="11" Margin="0,0,12,0"/>
                             <Border Width="12" Height="12" Background="#2EA043" CornerRadius="2" Margin="0,0,5,0"/>
-                            <TextBlock Text="Живой" Foreground="#8B949E" FontSize="11" Margin="0,0,14,0"/>
+                            <TextBlock Text="Живой" Foreground="#8B949E" FontSize="11" Margin="0,0,12,0"/>
                             <Border Width="12" Height="12" Background="#F85149" CornerRadius="2" Margin="0,0,5,0"/>
-                            <TextBlock Text="Битый (ошибка записи/чтения/данных)" Foreground="#8B949E" FontSize="11" Margin="0,0,14,0"/>
+                            <TextBlock Text="Битый" Foreground="#8B949E" FontSize="11" Margin="0,0,12,0"/>
                             <Border Width="12" Height="12" Background="#D29922" CornerRadius="2" Margin="0,0,5,0"/>
-                            <TextBlock Text="Поддельный объём (зациклен)" Foreground="#8B949E" FontSize="11"/>
+                            <TextBlock Text="Поддельный объём" Foreground="#8B949E" FontSize="11"/>
                         </StackPanel>
                     </Grid>
                 </Border>

@@ -18,6 +18,7 @@ public enum ScanPhase
 public enum ChunkHealth
 {
     Pending,
+    Written,
     Healthy,
     BadWrite,
     BadRead,
@@ -69,3 +70,4 @@ public sealed record ScanReport(
     IReadOnlyList<HealthRange> HealthyRanges,
     IReadOnlyList<HealthRange> BadRanges,
     bool WasCancelled);
+
