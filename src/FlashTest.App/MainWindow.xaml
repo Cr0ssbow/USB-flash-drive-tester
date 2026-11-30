@@ -2,12 +2,19 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="FlashTest — Диагностика и восстановление USB-флешек"
-        Width="1260" Height="850" MinWidth="1020" MinHeight="720"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="1280" Height="890" MinWidth="1020" MinHeight="740"
         WindowStartupLocation="CenterScreen"
-        Background="#060A14" Foreground="#F1F5F9"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
         FontFamily="Segoe UI">
     <Window.Resources>
-        <!-- Liquid Glass Brushes -->
+        <!-- Dynamic Liquid Glass Theme Resources (default: Dark) -->
+        <SolidColorBrush x:Key="WindowBgBrush" Color="#060A14"/>
+        <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F1F5F9"/>
+        <SolidColorBrush x:Key="SecondaryTextBrush" Color="#94A3B8"/>
+        <SolidColorBrush x:Key="DisabledTextBrush" Color="#64748B"/>
+
         <LinearGradientBrush x:Key="GlassCardBackground" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#88141E33" Offset="0"/>
             <GradientStop Color="#660E1628" Offset="0.55"/>
@@ -25,17 +32,43 @@
             <GradientStop Color="#44070C18" Offset="1"/>
         </LinearGradientBrush>
 
+        <SolidColorBrush x:Key="GlassInnerBorder" Color="#24FFFFFF"/>
+        <SolidColorBrush x:Key="ControlBgBrush" Color="#581A253A"/>
+        <SolidColorBrush x:Key="ControlHoverBgBrush" Color="#7223324D"/>
+        <SolidColorBrush x:Key="ControlDisabledBgBrush" Color="#301E293B"/>
+        <SolidColorBrush x:Key="ControlBorderBrush" Color="#42FFFFFF"/>
+        <SolidColorBrush x:Key="ControlHoverBorderBrush" Color="#707DD3FC"/>
+        <SolidColorBrush x:Key="ControlDisabledBorderBrush" Color="#1EFFFFFF"/>
+        <SolidColorBrush x:Key="ControlArrowBrush" Color="#94A3B8"/>
+
+        <SolidColorBrush x:Key="PopupBgBrush" Color="#F20F172A"/>
+        <SolidColorBrush x:Key="PopupBorderBrush" Color="#557DD3FC"/>
+        <SolidColorBrush x:Key="ItemHoverBrush" Color="#4538BDF8"/>
+        <SolidColorBrush x:Key="ItemSelectedBrush" Color="#660284C7"/>
+
+        <SolidColorBrush x:Key="GridHeaderBgBrush" Color="#44162033"/>
+        <SolidColorBrush x:Key="GridAltRowBrush" Color="#16FFFFFF"/>
+        <SolidColorBrush x:Key="GridLineBrush" Color="#18FFFFFF"/>
+
+        <SolidColorBrush x:Key="ToolTipBgBrush" Color="#EC0F172A"/>
+        <SolidColorBrush x:Key="ToolTipFgBrush" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#557DD3FC"/>
+        <SolidColorBrush x:Key="SpeedBadgeBgBrush" Color="#480A1120"/>
+
+        <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#60223047"/>
+        <SolidColorBrush x:Key="SecondaryBtnHoverBgBrush" Color="#84314463"/>
+
         <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#38BDF8" Offset="0"/>
             <GradientStop Color="#34D399" Offset="1"/>
         </LinearGradientBrush>
 
-        <DropShadowEffect x:Key="GlassShadow" BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.42" Color="#000000"/>
+        <DropShadowEffect x:Key="GlassShadow" BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.38" Color="#000000"/>
 
         <!-- Glass Card Container -->
         <Style TargetType="Border" x:Key="CardStyle">
-            <Setter Property="Background" Value="{StaticResource GlassCardBackground}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource GlassCardBorder}"/>
+            <Setter Property="Background" Value="{DynamicResource GlassCardBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="14"/>
@@ -44,9 +77,9 @@
 
         <!-- Frosted ToolTip -->
         <Style TargetType="ToolTip">
-            <Setter Property="Background" Value="#EC0F172A"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
-            <Setter Property="BorderBrush" Value="#557DD3FC"/>
+            <Setter Property="Background" Value="{DynamicResource ToolTipBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource ToolTipFgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolTipBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,9"/>
             <Setter Property="FontSize" Value="12"/>
@@ -72,8 +105,8 @@
             <Setter Property="Background">
                 <Setter.Value>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#CC10B981" Offset="0"/>
-                        <GradientStop Color="#CC059669" Offset="1"/>
+                        <GradientStop Color="#D810B981" Offset="0"/>
+                        <GradientStop Color="#D8059669" Offset="1"/>
                     </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
@@ -99,17 +132,17 @@
                                 <Setter TargetName="border" Property="Background">
                                     <Setter.Value>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#EE34D399" Offset="0"/>
-                                            <GradientStop Color="#EE10B981" Offset="1"/>
+                                            <GradientStop Color="#F034D399" Offset="0"/>
+                                            <GradientStop Color="#F010B981" Offset="1"/>
                                         </LinearGradientBrush>
                                     </Setter.Value>
                                 </Setter>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#AAFFFFFF"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#CCFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="border" Property="Background" Value="#3A1E293B"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#20FFFFFF"/>
-                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlDisabledBgBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ControlDisabledBorderBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -119,16 +152,9 @@
 
         <!-- Glass Secondary Button -->
         <Style TargetType="Button" x:Key="SecondaryButton">
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#6627354D" Offset="0"/>
-                        <GradientStop Color="#521B263B" Offset="1"/>
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Foreground" Value="#F1F5F9"/>
-            <Setter Property="BorderBrush" Value="#40FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource SecondaryBtnBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="13,8"/>
             <Setter Property="FontWeight" Value="Medium"/>
@@ -146,20 +172,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background">
-                                    <Setter.Value>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#88384D6E" Offset="0"/>
-                                            <GradientStop Color="#72273752" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Setter.Value>
-                                </Setter>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#75BAE6FD"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource SecondaryBtnHoverBgBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ControlHoverBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="border" Property="Background" Value="#301E293B"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#18FFFFFF"/>
-                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlDisabledBgBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ControlDisabledBorderBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -199,12 +218,12 @@
                                         </LinearGradientBrush>
                                     </Setter.Value>
                                 </Setter>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#BBFFFFFF"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="#CCFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="border" Property="Background" Value="#3A1E293B"/>
-                                <Setter TargetName="border" Property="BorderBrush" Value="#20FFFFFF"/>
-                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource ControlDisabledBgBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ControlDisabledBorderBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -214,7 +233,7 @@
 
         <!-- Liquid Glass ComboBox -->
         <Style TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="10,7"/>
             <Setter Property="Template">
@@ -229,10 +248,10 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="itemBorder" Property="Background" Value="#4538BDF8"/>
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource ItemHoverBrush}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="itemBorder" Property="Background" Value="#660284C7"/>
+                                <Setter TargetName="itemBorder" Property="Background" Value="{DynamicResource ItemSelectedBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -241,9 +260,9 @@
         </Style>
 
         <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#F1F5F9"/>
-            <Setter Property="Background" Value="#551E293B"/>
-            <Setter Property="BorderBrush" Value="#42FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -258,8 +277,8 @@
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border x:Name="boxBorder"
-                                                Background="#581A253A"
-                                                BorderBrush="#42FFFFFF"
+                                                Background="{DynamicResource ControlBgBrush}"
+                                                BorderBrush="{DynamicResource ControlBorderBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="9">
                                             <Grid>
@@ -270,18 +289,18 @@
                                                 <Path Grid.Column="1"
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
                                                       Data="M 0 0 L 4.5 5 L 9 0"
-                                                      Stroke="#94A3B8" StrokeThickness="1.6"
+                                                      Stroke="{DynamicResource ControlArrowBrush}" StrokeThickness="1.6"
                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                                             </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="boxBorder" Property="Background" Value="#7223324D"/>
-                                                <Setter TargetName="boxBorder" Property="BorderBrush" Value="#707DD3FC"/>
+                                                <Setter TargetName="boxBorder" Property="Background" Value="{DynamicResource ControlHoverBgBrush}"/>
+                                                <Setter TargetName="boxBorder" Property="BorderBrush" Value="{DynamicResource ControlHoverBorderBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsEnabled" Value="False">
-                                                <Setter TargetName="boxBorder" Property="Background" Value="#301E293B"/>
-                                                <Setter TargetName="boxBorder" Property="BorderBrush" Value="#1EFFFFFF"/>
+                                                <Setter TargetName="boxBorder" Property="Background" Value="{DynamicResource ControlDisabledBgBrush}"/>
+                                                <Setter TargetName="boxBorder" Property="BorderBrush" Value="{DynamicResource ControlDisabledBorderBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -304,8 +323,8 @@
                                         MinWidth="{TemplateBinding ActualWidth}"
                                         MaxHeight="300"
                                         Margin="0,4,0,0"
-                                        Background="#F20F172A"
-                                        BorderBrush="#557DD3FC"
+                                        Background="{DynamicResource PopupBgBrush}"
+                                        BorderBrush="{DynamicResource PopupBorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius="10"
                                         Padding="2">
@@ -317,7 +336,7 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -328,8 +347,8 @@
         <!-- Glass ProgressBar -->
         <Style TargetType="ProgressBar" x:Key="GlassProgressBar">
             <Setter Property="Height" Value="11"/>
-            <Setter Property="Background" Value="#550B1220"/>
-            <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource ControlDisabledBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassInnerBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Foreground" Value="{StaticResource ProgressFillBrush}"/>
             <Setter Property="Template">
@@ -354,14 +373,14 @@
 
         <!-- Glass DataGrid -->
         <Style TargetType="DataGrid">
-            <Setter Property="Background" Value="{StaticResource GlassInnerBackground}"/>
-            <Setter Property="Foreground" Value="#E2E8F0"/>
-            <Setter Property="BorderBrush" Value="#2CFFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource GlassInnerBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassInnerBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="RowBackground" Value="Transparent"/>
-            <Setter Property="AlternatingRowBackground" Value="#16FFFFFF"/>
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource GridAltRowBrush}"/>
             <Setter Property="GridLinesVisibility" Value="Horizontal"/>
-            <Setter Property="HorizontalGridLinesBrush" Value="#18FFFFFF"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource GridLineBrush}"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="AutoGenerateColumns" Value="False"/>
             <Setter Property="IsReadOnly" Value="True"/>
@@ -369,11 +388,11 @@
         </Style>
 
         <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#44162033"/>
-            <Setter Property="Foreground" Value="#94A3B8"/>
+            <Setter Property="Background" Value="{DynamicResource GridHeaderBgBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="9,6"/>
-            <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource GlassInnerBorder}"/>
             <Setter Property="BorderThickness" Value="0,0,0,1"/>
         </Style>
 
@@ -385,32 +404,49 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Ambient Liquid Mesh Glow Layer (cached for 60 FPS UI responsiveness) -->
-        <Canvas IsHitTestVisible="False" ClipToBounds="True">
-            <Canvas.CacheMode>
-                <BitmapCache/>
-            </Canvas.CacheMode>
-            <Ellipse Width="640" Height="640" Canvas.Left="-140" Canvas.Top="-200" Opacity="0.28">
+        <!-- Dynamic Animated Liquid Mesh Orbs Layer -->
+        <Canvas x:Name="AmbientOrbCanvas" IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="640" Height="640" Opacity="0.32">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="Orb1Transform" X="-120" Y="-180"/>
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#3B82F6" Offset="0"/>
-                        <GradientStop Color="#003B82F6" Offset="1"/>
+                        <GradientStop x:Name="Orb1Stop0" Color="#3B82F6" Offset="0"/>
+                        <GradientStop x:Name="Orb1Stop1" Color="#003B82F6" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
-            <Ellipse Width="700" Height="700" Canvas.Left="680" Canvas.Top="-180" Opacity="0.24">
+            <Ellipse Width="680" Height="680" Opacity="0.28">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="Orb2Transform" X="680" Y="-160"/>
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#06B6D4" Offset="0"/>
-                        <GradientStop Color="#0006B6D4" Offset="1"/>
+                        <GradientStop x:Name="Orb2Stop0" Color="#06B6D4" Offset="0"/>
+                        <GradientStop x:Name="Orb2Stop1" Color="#0006B6D4" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
-            <Ellipse Width="680" Height="560" Canvas.Left="280" Canvas.Top="430" Opacity="0.18">
+            <Ellipse Width="640" Height="560" Opacity="0.24">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="Orb3Transform" X="260" Y="420"/>
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#10B981" Offset="0"/>
-                        <GradientStop Color="#0010B981" Offset="1"/>
+                        <GradientStop x:Name="Orb3Stop0" Color="#10B981" Offset="0"/>
+                        <GradientStop x:Name="Orb3Stop1" Color="#0010B981" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="520" Height="520" Opacity="0.22">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="Orb4Transform" X="860" Y="420"/>
+                </Ellipse.RenderTransform>
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop x:Name="Orb4Stop0" Color="#8B5CF6" Offset="0"/>
+                        <GradientStop x:Name="Orb4Stop1" Color="#008B5CF6" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
@@ -421,12 +457,42 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Row 0: Drive Selection & Controls -->
-            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+            <!-- Row 0: Brand Header with Logo & Theme Toggle -->
+            <Grid Grid.Row="0" Margin="2,0,2,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="11"
+                        Background="{DynamicResource GlassCardBackground}"
+                        BorderBrush="{DynamicResource GlassCardBorder}" BorderThickness="1"
+                        Margin="0,0,12,0" ClipToBounds="True">
+                    <Image x:Name="AppLogoImage" Source="pack://application:,,,/Assets/logo.png"
+                           Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="FlashTest" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    <TextBlock Text="Диагностика скорости, реальной памяти и восстановление живых разделов USB"
+                               FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                </StackPanel>
+
+                <Button x:Name="ThemeToggleButton" Grid.Column="2"
+                        Content="☀ Светлая тема"
+                        Style="{StaticResource SecondaryButton}"
+                        Click="ThemeToggleButton_Click"
+                        VerticalAlignment="Center"/>
+            </Grid>
+
+            <!-- Row 1: Drive Selection & Controls -->
+            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -467,18 +533,18 @@
                     </Grid>
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                        <TextBlock Text="Режим:" VerticalAlignment="Center" Foreground="#94A3B8" Margin="0,0,8,0"/>
+                        <TextBlock Text="Режим:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
                         <ComboBox x:Name="ScanModeComboBox" Width="345" Height="32" VerticalContentAlignment="Center"
                                   SelectedIndex="0" Margin="0,0,18,0">
                             <ComboBox.ToolTip>
                                 <StackPanel>
-                                    <TextBlock Text="Отличие режимов проверки:" FontWeight="Bold" Foreground="#7DD3FC" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Отличие режимов проверки:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
                                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,6">
-                                        <Run Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                        <Run Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold"/>
                                         <Run Text="записывает уникальные проверочные метки в каждый сектор, затем читает их обратно. Замеряет реальную скорость записи и чтения, находит битые сектора (запись/чтение/ошибка данных) и выявляет поддельный зацикленный объём. Полностью стирает все файлы!"/>
                                     </TextBlock>
                                     <TextBlock TextWrapping="Wrap">
-                                        <Run Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#34D399"/>
+                                        <Run Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
                                         <Run Text="не записывает ни байта и полностью сохраняет файлы. Замеряет скорость чтения и ищет нечитаемые сектора, но не может проверить запись и поддельный объём."/>
                                     </TextBlock>
                                 </StackPanel>
@@ -486,7 +552,7 @@
                             <ComboBoxItem Content="Полная проверка (Запись + Чтение) — стирает данные!" Tag="Full">
                                 <ComboBoxItem.ToolTip>
                                     <TextBlock TextWrapping="Wrap">
-                                        <Run Text="Полная проверка (Запись + Чтение)" FontWeight="Bold" Foreground="#FCA5A5"/>
+                                        <Run Text="Полная проверка (Запись + Чтение)" FontWeight="Bold" Foreground="#F87171"/>
                                         <LineBreak/>
                                         <Run Text="• Проход 1: пишет уникальные секторные метки, замеряет скорость записи и ловит перезапись по кругу."/>
                                         <LineBreak/>
@@ -499,7 +565,7 @@
                             <ComboBoxItem Content="Только чтение и скорость (безопасно для файлов)" Tag="ReadOnly">
                                 <ComboBoxItem.ToolTip>
                                     <TextBlock TextWrapping="Wrap">
-                                        <Run Text="Только чтение и скорость" FontWeight="Bold" Foreground="#34D399"/>
+                                        <Run Text="Только чтение и скорость" FontWeight="Bold" Foreground="#10B981"/>
                                         <LineBreak/>
                                         <Run Text="• Открывает диск строго на чтение — ваши файлы не затрагиваются."/>
                                         <LineBreak/>
@@ -511,7 +577,7 @@
                             </ComboBoxItem>
                         </ComboBox>
 
-                        <TextBlock Text="Размер блока:" VerticalAlignment="Center" Foreground="#94A3B8" Margin="0,0,8,0"/>
+                        <TextBlock Text="Размер блока:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
                         <ComboBox x:Name="ChunkSizeComboBox" Width="105" Height="32" VerticalContentAlignment="Center"
                                   SelectedIndex="1" Margin="0,0,18,0">
                             <ComboBoxItem Content="4 МБ" Tag="4"/>
@@ -521,13 +587,13 @@
 
                         <TextBlock x:Name="DriveNoticeText"
                                    Text="Автовыбор отключён: выберите флешку вручную. Системные и внутренние диски скрыты."
-                                   VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12"/>
+                                   VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Row 1: Progress bar -->
-            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,11" Margin="0,0,0,12">
+            <!-- Row 2: Progress bar -->
+            <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -540,49 +606,49 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold"/>
-                            <TextBlock x:Name="LiveStatsTextBlock" Grid.Column="1" Text="" Foreground="#94A3B8" FontSize="12"/>
+                            <TextBlock x:Name="LiveStatsTextBlock" Grid.Column="1" Text="" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                         </Grid>
                         <ProgressBar x:Name="ScanProgressBar" Style="{StaticResource GlassProgressBar}"
                                      Minimum="0" Maximum="100" Value="0"/>
                     </StackPanel>
-                    <Border Grid.Column="1" Background="#480A1120" BorderBrush="#387DD3FC" BorderThickness="1"
+                    <Border Grid.Column="1" Background="{DynamicResource SpeedBadgeBgBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
                             CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
                         <TextBlock x:Name="CurrentSpeedBadge" Text="0.0 МБ/с"
-                                   FontSize="17" FontWeight="Bold" Foreground="#38BDF8"/>
+                                   FontSize="17" FontWeight="Bold" Foreground="#0284C7"/>
                     </Border>
                 </Grid>
             </Border>
 
-            <!-- Row 2: KPI Summary -->
-            <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
+            <!-- Row 3: KPI Summary -->
+            <UniformGrid Grid.Row="3" Columns="4" Margin="0,0,0,10">
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
                     <StackPanel>
-                        <TextBlock Text="Реальная память / Заявлено" Foreground="#94A3B8" FontSize="12"/>
+                        <TextBlock Text="Реальная память / Заявлено" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                         <TextBlock x:Name="CapacityValueText" Text="— / —" FontSize="20" FontWeight="Bold" Margin="0,5,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
                     <StackPanel>
-                        <TextBlock Text="Скорость записи (средн. / пик)" Foreground="#94A3B8" FontSize="12"/>
-                        <TextBlock x:Name="WriteSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#38BDF8" Margin="0,5,0,0"/>
+                        <TextBlock Text="Скорость записи (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                        <TextBlock x:Name="WriteSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#0EA5E9" Margin="0,5,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
                     <StackPanel>
-                        <TextBlock Text="Скорость чтения (средн. / пик)" Foreground="#94A3B8" FontSize="12"/>
-                        <TextBlock x:Name="ReadSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#34D399" Margin="0,5,0,0"/>
+                        <TextBlock Text="Скорость чтения (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                        <TextBlock x:Name="ReadSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#10B981" Margin="0,5,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="Диагноз накопителя" Foreground="#94A3B8" FontSize="12"/>
+                        <TextBlock Text="Диагноз накопителя" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                         <TextBlock x:Name="VerdictText" Text="Не проверено" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Margin="0,5,0,0"/>
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
-            <!-- Row 3: Charts + Ranges -->
-            <Grid Grid.Row="3" Margin="0,0,0,12">
+            <!-- Row 4: Charts + Ranges -->
+            <Grid Grid.Row="4" Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.15*"/>
                     <ColumnDefinition Width="12"/>
@@ -605,8 +671,8 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock Text="Карта блоков памяти (от 0 ГБ до конца)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" Background="{StaticResource GlassInnerBackground}"
-                                    BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="9" Padding="6">
+                            <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" Padding="6">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <ItemsControl x:Name="BlockMapItems">
                                         <ItemsControl.ItemsPanel>
@@ -625,13 +691,13 @@
                             </Border>
                             <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
                                 <Border Width="12" Height="12" Background="#38BDF8" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Записано (ждёт проверки)" Foreground="#94A3B8" FontSize="11" Margin="0,0,12,0"/>
-                                <Border Width="12" Height="12" Background="#34D399" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Живой" Foreground="#94A3B8" FontSize="11" Margin="0,0,12,0"/>
-                                <Border Width="12" Height="12" Background="#F87171" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Битый" Foreground="#94A3B8" FontSize="11" Margin="0,0,12,0"/>
-                                <Border Width="12" Height="12" Background="#FBBF24" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Поддельный объём" Foreground="#94A3B8" FontSize="11"/>
+                                <TextBlock Text="Записано (ждёт проверки)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                <Border Width="12" Height="12" Background="#10B981" CornerRadius="3" Margin="0,0,5,0"/>
+                                <TextBlock Text="Живой" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                <Border Width="12" Height="12" Background="#EF4444" CornerRadius="3" Margin="0,0,5,0"/>
+                                <TextBlock Text="Битый" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                <Border Width="12" Height="12" Background="#F59E0B" CornerRadius="3" Margin="0,0,5,0"/>
+                                <TextBlock Text="Поддельный объём" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11"/>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -644,11 +710,11 @@
                             </Grid.RowDefinitions>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <TextBlock Text="График скорости по объёму (МБ/с)" FontWeight="SemiBold" Margin="0,0,18,0"/>
-                                <TextBlock Text="■ Запись" Foreground="#38BDF8" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="■ Чтение" Foreground="#34D399" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Text="■ Запись" Foreground="#0EA5E9" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="■ Чтение" Foreground="#10B981" FontSize="12" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <Border Grid.Row="1" Background="{StaticResource GlassInnerBackground}"
-                                    BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
                                 <Canvas x:Name="SpeedChartCanvas" ClipToBounds="True"
                                         SizeChanged="SpeedChartCanvas_SizeChanged"/>
                             </Border>
@@ -690,10 +756,10 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <TextBlock Text="Журнал диагностики (события и ошибки в реальном времени)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" Background="{StaticResource GlassInnerBackground}"
-                                    BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="9">
+                            <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9">
                                 <TextBox x:Name="DiagnosticLogBox"
-                                         Background="Transparent" Foreground="#CBD5E1"
+                                         Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
                                          BorderThickness="0"
                                          FontFamily="Consolas" FontSize="11.5"
                                          IsReadOnly="True" TextWrapping="Wrap"
@@ -705,8 +771,8 @@
                 </Grid>
             </Grid>
 
-            <!-- Row 4: Recovery Partitioning Panel -->
-            <Border Grid.Row="4" Style="{StaticResource CardStyle}">
+            <!-- Row 5: Recovery Partitioning Panel -->
+            <Border Grid.Row="5" Style="{StaticResource CardStyle}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -719,21 +785,21 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                         <TextBlock Text="4. Сборка живых участков в разделы:" FontWeight="SemiBold" Margin="0,0,0,8"/>
                         <RadioButton x:Name="SingleLargestRadio" Content="Один самый большой живой раздел"
-                                     Foreground="#F1F5F9" IsChecked="True" Margin="0,0,0,5"
+                                     Foreground="{DynamicResource PrimaryTextBrush}" IsChecked="True" Margin="0,0,0,5"
                                      Checked="PartitionOptionChanged"/>
                         <RadioButton x:Name="AllHealthyRadio" Content="Все живые разделы (отдельными томами)"
-                                     Foreground="#F1F5F9" Margin="0,0,0,9"
+                                     Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,9"
                                      Checked="PartitionOptionChanged"/>
 
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Таблица:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="Таблица:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <ComboBox x:Name="TableStyleComboBox" Width="105" Height="30" SelectedIndex="0"
                                       SelectionChanged="PartitionOptionChanged" Margin="0,0,12,0">
                                 <ComboBoxItem Content="GPT" Tag="GPT"/>
                                 <ComboBoxItem Content="MBR" Tag="MBR"/>
                             </ComboBox>
 
-                            <TextBlock Text="ФС:" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="ФС:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <ComboBox x:Name="FileSystemComboBox" Width="100" Height="30" SelectedIndex="0"
                                       SelectionChanged="PartitionOptionChanged">
                                 <ComboBoxItem Content="exFAT" Tag="EXFAT"/>
@@ -749,7 +815,7 @@
                             <RowDefinition Height="96"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Text="Предпросмотр создаваемых разделов:" Foreground="#94A3B8" FontSize="12" Margin="0,0,0,4"/>
+                        <TextBlock Text="Предпросмотр создаваемых разделов:" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,0,4"/>
                         <DataGrid x:Name="PlannedPartitionsGrid" Grid.Row="1">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="35"/>
@@ -760,7 +826,7 @@
                                 <DataGridTextColumn Header="ФС" Binding="{Binding FileSystemText}" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBlock x:Name="PartitionWarningText" Grid.Row="2" Foreground="#FBBF24" FontSize="11"
+                        <TextBlock x:Name="PartitionWarningText" Grid.Row="2" Foreground="#D97706" FontSize="11"
                                    TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </Grid>
 

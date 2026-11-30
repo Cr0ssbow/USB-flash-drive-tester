@@ -25,17 +25,20 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    private static readonly SolidColorBrush PendingBrush = Freeze(Color.FromArgb(140, 30, 41, 59));
+    private static readonly SolidColorBrush DarkPendingBrush = Freeze(Color.FromArgb(140, 30, 41, 59));
+    private static readonly SolidColorBrush LightPendingBrush = Freeze(Color.FromArgb(130, 203, 213, 225));
     private static readonly SolidColorBrush WrittenBrush = Freeze(Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush HealthyBrush = Freeze(Color.FromRgb(52, 211, 153));
-    private static readonly SolidColorBrush BadBrush = Freeze(Color.FromRgb(248, 113, 113));
-    private static readonly SolidColorBrush FakeWrapBrush = Freeze(Color.FromRgb(251, 191, 36));
+    private static readonly SolidColorBrush HealthyBrush = Freeze(Color.FromRgb(16, 185, 129));
+    private static readonly SolidColorBrush BadBrush = Freeze(Color.FromRgb(239, 68, 68));
+    private static readonly SolidColorBrush FakeWrapBrush = Freeze(Color.FromRgb(245, 158, 11));
 
     private readonly WindowsDriveEnumerator _enumerator = new();
     private readonly FlashScanner _scanner = new();
     private readonly ObservableCollection<BlockTileItem> _blockTiles = [];
     private readonly List<ChunkResult?> _liveChunks = [];
     private readonly DispatcherTimer _liveTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private readonly DispatcherTimer _ambientTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private readonly Stopwatch _ambientStopwatch = Stopwatch.StartNew();
     private readonly Stopwatch _scanStopwatch = new();
     private readonly Stopwatch _blockStopwatch = new();
 
@@ -44,24 +47,32 @@ public partial class MainWindow : Window
     private ScanMode? _lastScanMode;
     private PartitionPlan? _currentPlan;
     private bool _isBusy;
+    private bool _isLightTheme;
 
     public MainWindow()
     {
         InitializeComponent();
         BlockMapItems.ItemsSource = _blockTiles;
         _liveTimer.Tick += LiveTimer_Tick;
+        _ambientTimer.Tick += AmbientTimer_Tick;
+        _ambientTimer.Start();
         RefreshDrives(preserveSelection: false);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        ApplyDwmTheme(_isLightTheme);
+    }
+
+    private void ApplyDwmTheme(bool isLight)
+    {
         try
         {
             var hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd != IntPtr.Zero)
             {
-                int dark = 1;
+                int dark = isLight ? 0 : 1;
                 DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
                 int corner = DwmwcpRound;
                 DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref corner, sizeof(int));
@@ -72,6 +83,198 @@ public partial class MainWindow : Window
             // Ignore on older Windows builds that do not support these DWM attributes
         }
     }
+
+    private void ThemeToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        _isLightTheme = !_isLightTheme;
+        ApplyTheme(_isLightTheme);
+    }
+
+    private void ApplyTheme(bool isLight)
+    {
+        if (isLight)
+        {
+            Resources["WindowBgBrush"] = Freeze(Color.FromRgb(232, 240, 250));
+            Resources["PrimaryTextBrush"] = Freeze(Color.FromRgb(15, 23, 42));
+            Resources["SecondaryTextBrush"] = Freeze(Color.FromRgb(71, 85, 105));
+            Resources["DisabledTextBrush"] = Freeze(Color.FromRgb(148, 163, 184));
+
+            Resources["GlassCardBackground"] = CreateGradient(
+                Color.FromArgb(196, 255, 255, 255),
+                Color.FromArgb(156, 241, 245, 249),
+                Color.FromArgb(184, 248, 250, 252));
+            Resources["GlassCardBorder"] = CreateGradient(
+                Color.FromArgb(235, 255, 255, 255),
+                Color.FromArgb(120, 148, 163, 184),
+                Color.FromArgb(180, 125, 211, 252));
+            Resources["GlassInnerBackground"] = CreateVerticalGradient(
+                Color.FromArgb(145, 255, 255, 255),
+                Color.FromArgb(120, 241, 245, 249));
+            Resources["GlassInnerBorder"] = Freeze(Color.FromArgb(95, 148, 163, 184));
+
+            Resources["ControlBgBrush"] = Freeze(Color.FromArgb(170, 255, 255, 255));
+            Resources["ControlHoverBgBrush"] = Freeze(Color.FromArgb(220, 255, 255, 255));
+            Resources["ControlDisabledBgBrush"] = Freeze(Color.FromArgb(110, 226, 232, 240));
+            Resources["ControlBorderBrush"] = Freeze(Color.FromArgb(140, 148, 163, 184));
+            Resources["ControlHoverBorderBrush"] = Freeze(Color.FromArgb(200, 14, 165, 233));
+            Resources["ControlDisabledBorderBrush"] = Freeze(Color.FromArgb(75, 148, 163, 184));
+            Resources["ControlArrowBrush"] = Freeze(Color.FromRgb(71, 85, 105));
+
+            Resources["PopupBgBrush"] = Freeze(Color.FromArgb(245, 255, 255, 255));
+            Resources["PopupBorderBrush"] = Freeze(Color.FromArgb(160, 56, 189, 248));
+            Resources["ItemHoverBrush"] = Freeze(Color.FromArgb(65, 56, 189, 248));
+            Resources["ItemSelectedBrush"] = Freeze(Color.FromArgb(95, 14, 165, 233));
+
+            Resources["GridHeaderBgBrush"] = Freeze(Color.FromArgb(150, 226, 232, 240));
+            Resources["GridAltRowBrush"] = Freeze(Color.FromArgb(55, 226, 232, 240));
+            Resources["GridLineBrush"] = Freeze(Color.FromArgb(65, 148, 163, 184));
+
+            Resources["ToolTipBgBrush"] = Freeze(Color.FromArgb(245, 255, 255, 255));
+            Resources["ToolTipFgBrush"] = Freeze(Color.FromRgb(15, 23, 42));
+            Resources["ToolTipBorderBrush"] = Freeze(Color.FromArgb(160, 56, 189, 248));
+            Resources["SpeedBadgeBgBrush"] = Freeze(Color.FromArgb(175, 255, 255, 255));
+
+            Resources["SecondaryBtnBgBrush"] = Freeze(Color.FromArgb(175, 255, 255, 255));
+            Resources["SecondaryBtnHoverBgBrush"] = Freeze(Color.FromArgb(230, 240, 249, 255));
+
+            ThemeToggleButton.Content = "🌙 Тёмная тема";
+        }
+        else
+        {
+            Resources["WindowBgBrush"] = Freeze(Color.FromRgb(6, 10, 20));
+            Resources["PrimaryTextBrush"] = Freeze(Color.FromRgb(241, 245, 249));
+            Resources["SecondaryTextBrush"] = Freeze(Color.FromRgb(148, 163, 184));
+            Resources["DisabledTextBrush"] = Freeze(Color.FromRgb(100, 116, 139));
+
+            Resources["GlassCardBackground"] = CreateGradient(
+                Color.FromArgb(136, 20, 30, 51),
+                Color.FromArgb(102, 14, 22, 40),
+                Color.FromArgb(124, 24, 38, 64));
+            Resources["GlassCardBorder"] = CreateGradient(
+                Color.FromArgb(98, 255, 255, 255),
+                Color.FromArgb(30, 255, 255, 255),
+                Color.FromArgb(56, 125, 211, 252));
+            Resources["GlassInnerBackground"] = CreateVerticalGradient(
+                Color.FromArgb(88, 10, 17, 32),
+                Color.FromArgb(68, 7, 12, 24));
+            Resources["GlassInnerBorder"] = Freeze(Color.FromArgb(36, 255, 255, 255));
+
+            Resources["ControlBgBrush"] = Freeze(Color.FromArgb(88, 26, 37, 58));
+            Resources["ControlHoverBgBrush"] = Freeze(Color.FromArgb(114, 35, 50, 77));
+            Resources["ControlDisabledBgBrush"] = Freeze(Color.FromArgb(48, 30, 41, 59));
+            Resources["ControlBorderBrush"] = Freeze(Color.FromArgb(66, 255, 255, 255));
+            Resources["ControlHoverBorderBrush"] = Freeze(Color.FromArgb(112, 125, 211, 252));
+            Resources["ControlDisabledBorderBrush"] = Freeze(Color.FromArgb(30, 255, 255, 255));
+            Resources["ControlArrowBrush"] = Freeze(Color.FromRgb(148, 163, 184));
+
+            Resources["PopupBgBrush"] = Freeze(Color.FromArgb(242, 15, 23, 42));
+            Resources["PopupBorderBrush"] = Freeze(Color.FromArgb(85, 125, 211, 252));
+            Resources["ItemHoverBrush"] = Freeze(Color.FromArgb(69, 56, 189, 248));
+            Resources["ItemSelectedBrush"] = Freeze(Color.FromArgb(102, 2, 132, 199));
+
+            Resources["GridHeaderBgBrush"] = Freeze(Color.FromArgb(68, 22, 32, 51));
+            Resources["GridAltRowBrush"] = Freeze(Color.FromArgb(22, 255, 255, 255));
+            Resources["GridLineBrush"] = Freeze(Color.FromArgb(24, 255, 255, 255));
+
+            Resources["ToolTipBgBrush"] = Freeze(Color.FromArgb(236, 15, 23, 42));
+            Resources["ToolTipFgBrush"] = Freeze(Color.FromRgb(226, 232, 240));
+            Resources["ToolTipBorderBrush"] = Freeze(Color.FromArgb(85, 125, 211, 252));
+            Resources["SpeedBadgeBgBrush"] = Freeze(Color.FromArgb(72, 10, 17, 32));
+
+            Resources["SecondaryBtnBgBrush"] = Freeze(Color.FromArgb(96, 34, 48, 71));
+            Resources["SecondaryBtnHoverBgBrush"] = Freeze(Color.FromArgb(132, 49, 68, 99));
+
+            ThemeToggleButton.Content = "☀ Светлая тема";
+        }
+
+        ApplyDwmTheme(isLight);
+
+        // Refresh pending tile shades & speed chart gridlines immediately
+        var pending = GetPendingBrush();
+        for (int i = 0; i < _blockTiles.Count; i++)
+        {
+            if (_blockTiles[i].Brush == DarkPendingBrush || _blockTiles[i].Brush == LightPendingBrush)
+            {
+                _blockTiles[i].Brush = pending;
+            }
+        }
+        RedrawSpeedChart();
+    }
+
+    private void AmbientTimer_Tick(object? sender, EventArgs e)
+    {
+        double t = _ambientStopwatch.Elapsed.TotalSeconds;
+        double w = Math.Max(900, ActualWidth);
+        double h = Math.Max(650, ActualHeight);
+
+        Orb1Transform.X = -160 + Math.Sin(t * 0.23) * (w * 0.24) + w * 0.14;
+        Orb1Transform.Y = -200 + Math.Cos(t * 0.19) * (h * 0.20) + h * 0.12;
+
+        Orb2Transform.X = w * 0.55 + Math.Cos(t * 0.21) * (w * 0.22);
+        Orb2Transform.Y = -140 + Math.Sin(t * 0.17) * (h * 0.24) + h * 0.16;
+
+        Orb3Transform.X = w * 0.22 + Math.Sin(t * 0.16 + 1.4) * (w * 0.26);
+        Orb3Transform.Y = h * 0.48 + Math.Cos(t * 0.22 + 0.8) * (h * 0.20);
+
+        Orb4Transform.X = w * 0.62 + Math.Cos(t * 0.18 + 2.2) * (w * 0.20);
+        Orb4Transform.Y = h * 0.45 + Math.Sin(t * 0.25 + 1.1) * (h * 0.22);
+
+        double sat = _isLightTheme ? 0.86 : 0.84;
+        double lit = _isLightTheme ? 0.62 : 0.56;
+
+        SetOrbColor(Orb1Stop0, Orb1Stop1, (215 + t * 14) % 360.0, sat, lit);
+        SetOrbColor(Orb2Stop0, Orb2Stop1, (185 + t * 18) % 360.0, sat, lit);
+        SetOrbColor(Orb3Stop0, Orb3Stop1, (155 + t * 12) % 360.0, sat, lit);
+        SetOrbColor(Orb4Stop0, Orb4Stop1, (265 + t * 16) % 360.0, sat, lit);
+    }
+
+    private static void SetOrbColor(GradientStop centerStop, GradientStop edgeStop, double hue, double sat, double lit)
+    {
+        var c = HslToColor(hue, sat, lit);
+        centerStop.Color = c;
+        edgeStop.Color = Color.FromArgb(0, c.R, c.G, c.B);
+    }
+
+    private static Color HslToColor(double h, double s, double l)
+    {
+        double c = (1.0 - Math.Abs(2.0 * l - 1.0)) * s;
+        double x = c * (1.0 - Math.Abs((h / 60.0) % 2.0 - 1.0));
+        double m = l - c / 2.0;
+        double r = 0, g = 0, b = 0;
+
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+
+        return Color.FromRgb(
+            (byte)Math.Clamp((r + m) * 255, 0, 255),
+            (byte)Math.Clamp((g + m) * 255, 0, 255),
+            (byte)Math.Clamp((b + m) * 255, 0, 255));
+    }
+
+    private static LinearGradientBrush CreateGradient(Color c0, Color c1, Color c2)
+    {
+        var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+        g.GradientStops.Add(new GradientStop(c0, 0));
+        g.GradientStops.Add(new GradientStop(c1, 0.48));
+        g.GradientStops.Add(new GradientStop(c2, 1));
+        g.Freeze();
+        return g;
+    }
+
+    private static LinearGradientBrush CreateVerticalGradient(Color c0, Color c1)
+    {
+        var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        g.GradientStops.Add(new GradientStop(c0, 0));
+        g.GradientStops.Add(new GradientStop(c1, 1));
+        g.Freeze();
+        return g;
+    }
+
+    private SolidColorBrush GetPendingBrush() => _isLightTheme ? LightPendingBrush : DarkPendingBrush;
 
     private static SolidColorBrush Freeze(Color color)
     {
@@ -167,7 +370,7 @@ public partial class MainWindow : Window
         int tileCount = (expectedTiles + tileStep - 1) / tileStep;
         for (int t = 0; t < tileCount; t++)
         {
-            _blockTiles.Add(new BlockTileItem(PendingBrush, $"Блок #{t * tileStep} — ожидание"));
+            _blockTiles.Add(new BlockTileItem(GetPendingBrush(), $"Блок #{t * tileStep} — ожидание"));
         }
 
         _scanStopwatch.Restart();
@@ -178,7 +381,7 @@ public partial class MainWindow : Window
         StatusTextBlock.Text = "Открытие накопителя...";
         LiveStatsTextBlock.Text = "Время: 00:00";
         VerdictText.Text = "Идёт проверка...";
-        VerdictText.Foreground = Brushes.LightGray;
+        VerdictText.Foreground = (Brush)FindResource("SecondaryTextBrush");
         AppendLog($"Выбран диск: {drive.DisplayName} (блок {chunkSizeBytes / (1024 * 1024)} МБ)");
 
         var progress = new Progress<ScanProgress>(p =>
@@ -256,6 +459,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _ambientTimer.Stop();
+        _liveTimer.Stop();
         _scanCts?.Cancel();
         base.OnClosed(e);
     }
@@ -609,14 +814,18 @@ public partial class MainWindow : Window
                 X2 = padLeft + plotW,
                 Y1 = y,
                 Y2 = y,
-                Stroke = new SolidColorBrush(Color.FromRgb(33, 38, 45)),
+                Stroke = new SolidColorBrush(_isLightTheme
+                    ? Color.FromArgb(70, 148, 163, 184)
+                    : Color.FromArgb(40, 255, 255, 255)),
                 StrokeThickness = 1
             });
 
             var label = new TextBlock
             {
                 Text = $"{val:F0}",
-                Foreground = new SolidColorBrush(Color.FromRgb(139, 148, 158)),
+                Foreground = new SolidColorBrush(_isLightTheme
+                    ? Color.FromRgb(71, 85, 105)
+                    : Color.FromRgb(148, 163, 184)),
                 FontSize = 10
             };
             Canvas.SetLeft(label, 4);
@@ -689,12 +898,12 @@ public partial class MainWindow : Window
             _ => FileSystemKind.ExFat
         };
 
-    private static SolidColorBrush GetChunkBrush(ChunkHealth health) => health switch
+    private SolidColorBrush GetChunkBrush(ChunkHealth health) => health switch
     {
         ChunkHealth.Written => WrittenBrush,
         ChunkHealth.Healthy => HealthyBrush,
         ChunkHealth.FakeWrap => FakeWrapBrush,
-        ChunkHealth.Pending => PendingBrush,
+        ChunkHealth.Pending => GetPendingBrush(),
         _ => BadBrush
     };
 
