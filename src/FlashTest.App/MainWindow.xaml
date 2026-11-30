@@ -580,9 +580,29 @@
                         <TextBlock Text="Размер блока:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
                         <ComboBox x:Name="ChunkSizeComboBox" Width="105" Height="32" VerticalContentAlignment="Center"
                                   SelectedIndex="1" Margin="0,0,18,0">
-                            <ComboBoxItem Content="4 МБ" Tag="4"/>
-                            <ComboBoxItem Content="16 МБ" Tag="16"/>
-                            <ComboBoxItem Content="64 МБ" Tag="64"/>
+                            <ComboBox.ToolTip>
+                                <StackPanel>
+                                    <TextBlock Text="На что влияет размер блока:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                        <Run Text="• 4 МБ — " FontWeight="SemiBold"/>
+                                        <Run Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
+                                    </TextBlock>
+                                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                        <Run Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
+                                        <Run Text="золотая середина между скоростью и точностью карты."/>
+                                    </TextBlock>
+                                    <TextBlock TextWrapping="Wrap">
+                                        <Run Text="• 64 МБ — " FontWeight="SemiBold"/>
+                                        <Run Text="проверка идёт быстрее и лучше видна максимальная скорость на больших флешках, но точность границ — с шагом 64 МБ."/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </ComboBox.ToolTip>
+                            <ComboBoxItem Content="4 МБ" Tag="4"
+                                          ToolTip="Высокая точность границ битых зон (шаг 4 МБ), но проверка идёт дольше."/>
+                            <ComboBoxItem Content="16 МБ" Tag="16"
+                                          ToolTip="Оптимальный выбор: хорошая точность и быстрая проверка (рекомендуется)."/>
+                            <ComboBoxItem Content="64 МБ" Tag="64"
+                                          ToolTip="Быстрая проверка больших флешек, границы битых зон определяются с шагом 64 МБ."/>
                         </ComboBox>
 
                         <TextBlock x:Name="DriveNoticeText"
