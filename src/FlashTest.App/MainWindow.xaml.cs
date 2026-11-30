@@ -2,8 +2,10 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -16,11 +18,18 @@ namespace FlashTest.App;
 
 public partial class MainWindow : Window
 {
-    private static readonly SolidColorBrush PendingBrush = Freeze(Color.FromRgb(45, 51, 59));
-    private static readonly SolidColorBrush WrittenBrush = Freeze(Color.FromRgb(56, 139, 253));
-    private static readonly SolidColorBrush HealthyBrush = Freeze(Color.FromRgb(46, 160, 67));
-    private static readonly SolidColorBrush BadBrush = Freeze(Color.FromRgb(248, 81, 73));
-    private static readonly SolidColorBrush FakeWrapBrush = Freeze(Color.FromRgb(210, 153, 34));
+    private const int DwmwaUseImmersiveDarkMode = 20;
+    private const int DwmwaWindowCornerPreference = 33;
+    private const int DwmwcpRound = 2;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private static readonly SolidColorBrush PendingBrush = Freeze(Color.FromArgb(140, 30, 41, 59));
+    private static readonly SolidColorBrush WrittenBrush = Freeze(Color.FromRgb(56, 189, 248));
+    private static readonly SolidColorBrush HealthyBrush = Freeze(Color.FromRgb(52, 211, 153));
+    private static readonly SolidColorBrush BadBrush = Freeze(Color.FromRgb(248, 113, 113));
+    private static readonly SolidColorBrush FakeWrapBrush = Freeze(Color.FromRgb(251, 191, 36));
 
     private readonly WindowsDriveEnumerator _enumerator = new();
     private readonly FlashScanner _scanner = new();
@@ -42,6 +51,26 @@ public partial class MainWindow : Window
         BlockMapItems.ItemsSource = _blockTiles;
         _liveTimer.Tick += LiveTimer_Tick;
         RefreshDrives(preserveSelection: false);
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                int dark = 1;
+                DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
+                int corner = DwmwcpRound;
+                DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref corner, sizeof(int));
+            }
+        }
+        catch
+        {
+            // Ignore on older Windows builds that do not support these DWM attributes
+        }
     }
 
     private static SolidColorBrush Freeze(Color color)
@@ -118,6 +147,7 @@ public partial class MainWindow : Window
         }
 
         _isBusy = true;
+        _scanCts = new CancellationTokenSource();
         _lastReport = null;
         _currentPlan = null;
         _liveChunks.Clear();
@@ -140,7 +170,6 @@ public partial class MainWindow : Window
             _blockTiles.Add(new BlockTileItem(PendingBrush, $"Блок #{t * tileStep} — ожидание"));
         }
 
-        _scanCts = new CancellationTokenSource();
         _scanStopwatch.Restart();
         _blockStopwatch.Restart();
         _liveTimer.Start();
@@ -216,9 +245,13 @@ public partial class MainWindow : Window
 
     private void StopScanButton_Click(object sender, RoutedEventArgs e)
     {
-        _scanCts?.Cancel();
-        StatusTextBlock.Text = "Остановка проверки...";
-        StopScanButton.IsEnabled = false;
+        if (_scanCts is { IsCancellationRequested: false })
+        {
+            _scanCts.Cancel();
+            StatusTextBlock.Text = "Остановка проверки...";
+            AppendLog("Запрошена остановка проверки пользователем...");
+            UpdateControlStates();
+        }
     }
 
     protected override void OnClosed(EventArgs e)
@@ -401,8 +434,10 @@ public partial class MainWindow : Window
 
         if (report.WasCancelled)
         {
+            StatusTextBlock.Text = "Проверка остановлена пользователем.";
             VerdictText.Text = "Прервано пользователем";
             VerdictText.Foreground = FakeWrapBrush;
+            AppendLog($"Проверка остановлена. Проверено живых: {realGb:F2} ГБ.");
         }
         else if (report.IsFakeWrapDetected)
         {
@@ -590,8 +625,8 @@ public partial class MainWindow : Window
         }
 
         int totalCount = Math.Max(_blockTiles.Count, _liveChunks.Count);
-        var writeLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(88, 166, 255)), StrokeThickness = 2 };
-        var readLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(63, 185, 80)), StrokeThickness = 2 };
+        var writeLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(56, 189, 248)), StrokeThickness = 2.2 };
+        var readLine = new Polyline { Stroke = new SolidColorBrush(Color.FromRgb(52, 211, 153)), StrokeThickness = 2.2 };
 
         int step = Math.Max(1, _liveChunks.Count / 400);
         for (int i = 0; i < _liveChunks.Count; i += step)
@@ -625,7 +660,7 @@ public partial class MainWindow : Window
         ScanModeComboBox.IsEnabled = !_isBusy;
         ChunkSizeComboBox.IsEnabled = !_isBusy;
         StartScanButton.IsEnabled = !_isBusy && hasDrive;
-        StopScanButton.IsEnabled = _isBusy && _scanCts is not null;
+        StopScanButton.IsEnabled = _isBusy && _scanCts is { IsCancellationRequested: false };
 
         bool canApply = !_isBusy &&
                         hasDrive &&

@@ -276,6 +276,33 @@ public class FlashScannerTests
         Assert.True(device.WriteCallCount < 40, $"Too many writes in dead tail: {device.WriteCallCount}");
     }
 
+    [Fact]
+    public async Task ScanAsync_ModesHaveDistinctBehavior_OnSameWrapAroundDevice()
+    {
+        const int chunkSize = 64 * 1024;
+        const long reportedSize = 12 * chunkSize;
+        const long realSize = 4 * chunkSize;
+
+        await using var readOnlyDevice = new SimulatedBlockDevice(reportedSize, wrapCapacityBytes: realSize);
+        await using var fullDevice = new SimulatedBlockDevice(reportedSize, wrapCapacityBytes: realSize);
+
+        var scanner = new FlashScanner();
+
+        var readOnlyReport = await scanner.ScanAsync(readOnlyDevice, new ScanOptions(ScanMode.ReadOnlySpeedTest, chunkSize));
+        var fullReport = await scanner.ScanAsync(fullDevice, new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize));
+
+        Assert.Equal(0, readOnlyDevice.WriteCallCount);
+        Assert.Equal(0, readOnlyReport.AverageWriteMBps);
+        Assert.True(readOnlyReport.AverageReadMBps > 0);
+        Assert.False(readOnlyReport.IsFakeWrapDetected);
+
+        Assert.True(fullDevice.WriteCallCount > 0);
+        Assert.True(fullReport.AverageWriteMBps > 0);
+        Assert.True(fullReport.AverageReadMBps > 0);
+        Assert.True(fullReport.IsFakeWrapDetected);
+        Assert.Equal(realSize, fullReport.RealUsableBytes);
+    }
+
     private sealed class SynchronousProgress<T>(Action<T> handler) : IProgress<T>
     {
         public void Report(T value) => handler(value);
