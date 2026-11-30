@@ -65,18 +65,54 @@
 
 ---
 
-<details>
-<summary>Для разработчиков: сборка из исходников</summary>
+## Для разработчиков
 
-Требуется [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (Windows 10/11):
+### Требования и стек
+- **Платформа:** Windows 10 / Windows 11 (`x64`), запуск с правами Администратора (`app.manifest`)
+- **Стек:** C# / .NET 10, WPF (`net10.0-windows`), прямой Win32 API (`kernel32.dll`, `dwmapi.dll`)
+- **SDK:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+
+### Сборка и тестирование
 
 ```powershell
+# Клонировать репозиторий
 git clone https://github.com/Cr0ssbow/USB-flash-drive-tester.git
 cd USB-flash-drive-tester
+
+# Запустить модульные тесты (выполняются на виртуальных симуляторах без обращения к реальным дискам)
 dotnet test FlashTest.slnx -c Release
+
+# Собрать Release-версию
 dotnet build src/FlashTest.App/FlashTest.App.csproj -c Release
 ```
 
-Техническая архитектура описана в [docs/architecture.md](docs/architecture.md). Лицензия: [MIT](LICENSE).
+Исполняемый файл после сборки: `src\FlashTest.App\bin\Release\net10.0-windows\FlashTest.exe`.
 
-</details>
+### Структура проекта
+
+```text
+FlashTest.slnx
+├── src/
+│   ├── FlashTest.Core/               # Независимое от UI ядро (net10.0)
+│   │   ├── Abstractions/             # IBlockDevice для тестирования без реального железа
+│   │   ├── Diagnostics/              # BlockPatternGenerator, FlashScanner, модели отчёта
+│   │   ├── Models/                   # PhysicalDriveInfo и фильтр безопасности USB
+│   │   ├── Partitioning/             # PartitionPlanner (выравнивание 1 МБ, GPT/MBR, отступы 4 МБ)
+│   │   └── Windows/                  # Win32 P/Invoke: перечисление, overlapped I/O + CancelIoEx, разметка
+│   └── FlashTest.App/                # WPF-приложение под Windows (net10.0-windows)
+│       ├── Assets/                   # Логотип и иконка (logo.png, app.ico)
+│       ├── MainWindow.xaml           # UI в стиле Liquid Glass (тёмная/светлая тема, живые сферы, карта, график)
+│       ├── MainWindow.xaml.cs
+│       └── app.manifest              # requireAdministrator
+├── tests/
+│   └── FlashTest.Core.Tests/         # Модульные тесты xUnit (22 теста)
+└── docs/
+    └── architecture.md               # Подробное описание алгоритмов диагностики и Win32-слоя
+```
+
+### Ключевые технические детали
+- **Прямой I/O без кэша ОС:** `FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED | FILE_FLAG_WRITE_THROUGH` с подзапросами по 1 МБ, тайм-аутом 6 с, `CancelIoEx` и безопасным отложенным освобождением буферов при зависании драйвера `usbstor.sys`.
+- **Выявление wrap-around:** 24-байтный секторный заголовок (`FLASHTST` + смещение + `runSeed`) + `SplitMix64`; ранняя проверка сектора `0` на 1-м проходе и полная проверка на 2-м.
+- **Адаптивный пропуск мёртвых зон:** после 2 ошибок записи подряд включается пропуск с редкими пробами и откатом к точной границе при восстановлении записи.
+
+Подробнее: [docs/architecture.md](docs/architecture.md). Лицензия: [MIT](LICENSE).
