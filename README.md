@@ -6,6 +6,17 @@
 
 ---
 
+## Скачать готовую программу
+
+[![Скачать последний релиз](https://img.shields.io/badge/GitHub%20Releases-Скачать%20FlashTest.exe-10B981?style=for-the-badge&logo=github)](https://github.com/Cr0ssbow/USB-flash-drive-tester/releases/latest)
+
+- **Прямая ссылка на последний `FlashTest.exe`:** [Скачать FlashTest.exe](https://github.com/Cr0ssbow/USB-flash-drive-tester/releases/latest/download/FlashTest.exe)
+- **Все версии и список изменений (вкладка Releases):** [github.com/Cr0ssbow/USB-flash-drive-tester/releases](https://github.com/Cr0ssbow/USB-flash-drive-tester/releases/latest)
+
+> Файл полностью автономный (для Windows 10 / 11, 64-бит) — устанавливать ничего дополнительно не нужно, просто скачайте и запустите `FlashTest.exe`.
+
+---
+
 ## Что умеет программа
 
 1. **Показывает настоящую скорость флешки** — с какой скоростью на неё реально записываются и считываются файлы (и в каком месте скорость резко падает).
