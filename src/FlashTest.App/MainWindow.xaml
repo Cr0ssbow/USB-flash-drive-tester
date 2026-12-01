@@ -506,6 +506,9 @@
             </Ellipse>
         </Canvas>
 
+        <!-- Dynamic Seasonal & Atmospheric Weather Overlay -->
+        <Canvas x:Name="WeatherEffectsCanvas" IsHitTestVisible="False" ClipToBounds="True" Visibility="Collapsed"/>
+
         <Grid Margin="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -574,10 +577,21 @@
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
                                 ToolTip="Скачать образы Windows 10/11/Server, сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy"
-                                Click="TabDownloadsButton_Click">
+                                Click="TabDownloadsButton_Click" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🌐" FontSize="15" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="NavDownloadsLabel" Text="Центр загрузок" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="TabThemesButton" Height="40"
+                                Style="{StaticResource NavTabButton}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Темы Liquid Glass: базовая тема, времена года с живой погодой, авторские темы и выбор светлого/тёмного режима"
+                                Click="TabThemesButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🎨" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavThemesLabel" Text="Темы" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -1152,6 +1166,163 @@
                     </Grid>
                 </Border>
                     </Grid>
+                </Grid>
+
+                <!-- ==================== TAB 3: LIQUID GLASS THEMES & WEATHER ==================== -->
+                <Grid x:Name="ThemesSection" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Header + Polarity & Animation Controls -->
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🎨 Темы оформления и живая погода" FontSize="17" FontWeight="Bold"/>
+                                    <Border Style="{StaticResource HelpBadgeStyle}" Margin="8,0,0,0"
+                                            ToolTip="Выберите стиль Liquid Glass: классическую тему FlashTest, одно из 4 времён года с живой анимацией погоды или авторскую палитру. Для ЛЮБОЙ темы можно отдельно включить светлую или тёмную версию.">
+                                        <TextBlock Text="?" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource SecondaryTextBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="ActiveThemeSummaryText"
+                                           Text="Активна: Жидкое стекло · Тёмная версия"
+                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                           FontSize="12.5" Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource GlassInnerBackground}"
+                                        BorderBrush="{DynamicResource GlassInnerBorder}"
+                                        BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,14,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="PolarityDarkButton" Content="🌙 Тёмная версия"
+                                                Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
+                                                Background="{DynamicResource ActiveTabBgBrush}"
+                                                BorderBrush="{DynamicResource ActiveTabBorderBrush}"
+                                                Click="PolarityDarkButton_Click" Margin="0,0,4,0"/>
+                                        <Button x:Name="PolarityLightButton" Content="☀ Светлая версия"
+                                                Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
+                                                Click="PolarityLightButton_Click"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <CheckBox x:Name="WeatherAnimationCheckBox" IsChecked="True"
+                                          Content="Анимация погоды и сфер"
+                                          VerticalAlignment="Center"
+                                          Checked="WeatherAnimationCheckBox_Changed"
+                                          Unchecked="WeatherAnimationCheckBox_Changed"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Category Filter Bar -->
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="12,9" Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Категория:" Foreground="{DynamicResource SecondaryTextBrush}"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button x:Name="ThemeFilterAllButton" Content="Все темы (10)" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="All" Margin="0,0,8,0"/>
+                            <Button x:Name="ThemeFilterSeasonsButton" Content="🍂 Времена года (4)" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="Времена года" Margin="0,0,8,0"/>
+                            <Button x:Name="ThemeFilterCustomButton" Content="✨ Авторские (5)" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="Авторские" Margin="0,0,8,0"/>
+                            <Button x:Name="ThemeFilterBaseButton" Content="💎 Базовая (1)" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="Базовая"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Theme Cards Grid -->
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="ThemeCardsItems">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Width="298" Margin="0,0,12,12" Padding="14" CornerRadius="12"
+                                                Background="{Binding CardBackgroundBrush}"
+                                                BorderBrush="{Binding CardBorderBrush}"
+                                                BorderThickness="{Binding CardBorderThickness}"
+                                                Cursor="Hand" Tag="{Binding Id}"
+                                                MouseLeftButtonUp="ThemeCard_MouseLeftButtonUp">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Category + Weather Badge -->
+                                                <Grid Grid.Row="0" Margin="0,0,0,10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Background="{DynamicResource ControlBgBrush}"
+                                                            BorderBrush="{DynamicResource ControlBorderBrush}"
+                                                            BorderThickness="1" CornerRadius="8" Padding="8,3">
+                                                        <TextBlock Text="{Binding Category}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                    <Border Grid.Column="2" Background="{DynamicResource ControlBgBrush}"
+                                                            BorderBrush="{DynamicResource GlassInnerBorder}"
+                                                            BorderThickness="1" CornerRadius="8" Padding="8,3">
+                                                        <TextBlock Text="{Binding WeatherLabel}" FontSize="11" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold"/>
+                                                    </Border>
+                                                </Grid>
+
+                                                <!-- Color Swatches + Active Pill -->
+                                                <Grid Grid.Row="1" Margin="0,0,0,10">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Ellipse Width="18" Height="18" Fill="{Binding Swatch0Brush}" Stroke="#60FFFFFF" StrokeThickness="1" Margin="0,0,6,0"/>
+                                                        <Ellipse Width="18" Height="18" Fill="{Binding Swatch1Brush}" Stroke="#60FFFFFF" StrokeThickness="1" Margin="0,0,6,0"/>
+                                                        <Ellipse Width="18" Height="18" Fill="{Binding Swatch2Brush}" Stroke="#60FFFFFF" StrokeThickness="1"/>
+                                                    </StackPanel>
+                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                            Visibility="{Binding ActiveBadgeVisibility}"
+                                                            Background="{DynamicResource ActiveTabBgBrush}"
+                                                            BorderBrush="{DynamicResource ActiveTabBorderBrush}"
+                                                            BorderThickness="1" CornerRadius="8" Padding="8,3">
+                                                        <TextBlock Text="✓ Активна" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                    </Border>
+                                                </Grid>
+
+                                                <!-- Theme Title -->
+                                                <TextBlock Grid.Row="2" Text="{Binding Name}" FontSize="15.5" FontWeight="Bold" Margin="0,0,0,6"/>
+
+                                                <!-- Theme Description -->
+                                                <TextBlock Grid.Row="3" Text="{Binding Description}" FontSize="12"
+                                                           Foreground="{DynamicResource SecondaryTextBrush}"
+                                                           TextWrapping="Wrap" MinHeight="48" Margin="0,0,0,12"/>
+
+                                                <!-- Action Button -->
+                                                <Button Grid.Row="4" Content="{Binding ActionText}"
+                                                        Style="{StaticResource SecondaryButton}"
+                                                        IsEnabled="{Binding CanApply}"
+                                                        Tag="{Binding Id}"
+                                                        Click="SelectThemeCard_Click"
+                                                        HorizontalAlignment="Stretch"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
                 </Grid>
             </Grid>
         </Grid>

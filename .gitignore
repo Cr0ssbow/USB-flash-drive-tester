@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Agent skills
+.agents/
+
 # User-specific files
 *.rsuser
 *.suo

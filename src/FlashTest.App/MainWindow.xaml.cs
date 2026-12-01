@@ -15,6 +15,7 @@ using FlashTest.Core.Downloads;
 using FlashTest.Core.Iso;
 using FlashTest.Core.Models;
 using FlashTest.Core.Partitioning;
+using FlashTest.Core.Themes;
 using FlashTest.Core.Windows;
 
 namespace FlashTest.App;
@@ -55,6 +56,11 @@ public partial class MainWindow : Window
     private readonly List<DownloadItemViewModel> _allDownloads = [];
     private string _currentDownloadFilter = "All";
 
+    private readonly ObservableCollection<ThemeCardViewModel> _visibleThemes = [];
+    private readonly WeatherParticleEngine _weatherEngine;
+    private string _currentThemeId = ThemeCatalog.DefaultThemeId;
+    private string _currentThemeFilter = "All";
+
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _downloadCts;
     private ScanReport? _lastReport;
@@ -70,8 +76,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _weatherEngine = new WeatherParticleEngine(WeatherEffectsCanvas);
         BlockMapItems.ItemsSource = _blockTiles;
         DownloadCatalogItems.ItemsSource = _visibleDownloads;
+        ThemeCardsItems.ItemsSource = _visibleThemes;
 
         _liveTimer.Tick += LiveTimer_Tick;
         _ambientTimer.Tick += AmbientTimer_Tick;
@@ -79,6 +87,8 @@ public partial class MainWindow : Window
         _ambientTimer.Start();
         _tempTimer.Start();
 
+        ApplyTheme(_isLightTheme);
+        HighlightActiveThemeFilterButton("All");
         InitializeDownloadCatalog();
         RefreshDrives(preserveSelection: false);
         UpdateDownloadSafetyBanner();
@@ -113,6 +123,7 @@ public partial class MainWindow : Window
 
     private void TabDiagnosticsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(0);
     private void TabDownloadsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(1);
+    private void TabThemesButton_Click(object sender, RoutedEventArgs e) => SwitchSection(2);
     private void GoToDiagnosticsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(0);
 
     private void ToggleDrawerButton_Click(object sender, RoutedEventArgs e)
@@ -126,11 +137,13 @@ public partial class MainWindow : Window
         DrawerNavHeaderText.Visibility = textVis;
         NavDiagnosticsLabel.Visibility = textVis;
         NavDownloadsLabel.Visibility = textVis;
+        NavThemesLabel.Visibility = textVis;
         TemperatureHelpBadge.Visibility = textVis;
 
         var navAlign = _isDrawerCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         TabDiagnosticsButton.HorizontalContentAlignment = navAlign;
         TabDownloadsButton.HorizontalContentAlignment = navAlign;
+        TabThemesButton.HorizontalContentAlignment = navAlign;
 
         if (_isDrawerCollapsed)
         {
@@ -169,9 +182,11 @@ public partial class MainWindow : Window
     {
         DiagnosticsSection.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         DownloadCenterSection.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+        ThemesSection.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
 
         HighlightActiveButton(TabDiagnosticsButton, index == 0);
         HighlightActiveButton(TabDownloadsButton, index == 1);
+        HighlightActiveButton(TabThemesButton, index == 2);
 
         if (index == 1)
         {
@@ -197,7 +212,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==================== THEME & AMBIENT ORBS ====================
+    // ==================== THEME, WEATHER & AMBIENT ORBS ====================
 
     private void ThemeToggleButton_Click(object sender, RoutedEventArgs e)
     {
@@ -205,107 +220,154 @@ public partial class MainWindow : Window
         ApplyTheme(_isLightTheme);
     }
 
+    private void PolarityDarkButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_isLightTheme) return;
+        _isLightTheme = false;
+        ApplyTheme(_isLightTheme);
+    }
+
+    private void PolarityLightButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLightTheme) return;
+        _isLightTheme = true;
+        ApplyTheme(_isLightTheme);
+    }
+
+    private void WeatherAnimationCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_weatherEngine == null) return;
+        var theme = ThemeCatalog.FindById(_currentThemeId);
+        bool animate = WeatherAnimationCheckBox.IsChecked != false;
+        _weatherEngine.Configure(theme.WeatherEffect, _isLightTheme, animate);
+        AmbientOrbCanvas.Visibility = animate ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ThemeFilterButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string filter)
+        {
+            _currentThemeFilter = filter;
+            HighlightActiveThemeFilterButton(filter);
+            RefreshThemeCards();
+        }
+    }
+
+    private void HighlightActiveThemeFilterButton(string activeFilter)
+    {
+        Button[] buttons =
+        [
+            ThemeFilterAllButton,
+            ThemeFilterSeasonsButton,
+            ThemeFilterCustomButton,
+            ThemeFilterBaseButton
+        ];
+
+        foreach (var btn in buttons)
+        {
+            bool active = string.Equals(btn.Tag as string, activeFilter, StringComparison.Ordinal);
+            if (active)
+            {
+                btn.SetResourceReference(BackgroundProperty, "ActiveTabBgBrush");
+                btn.SetResourceReference(BorderBrushProperty, "ActiveTabBorderBrush");
+            }
+            else
+            {
+                btn.SetResourceReference(BackgroundProperty, "SecondaryBtnBgBrush");
+                btn.SetResourceReference(BorderBrushProperty, "ControlBorderBrush");
+            }
+        }
+    }
+
+    private void SelectThemeCard_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string themeId)
+        {
+            SelectTheme(themeId);
+        }
+    }
+
+    private void ThemeCard_MouseLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string themeId)
+        {
+            SelectTheme(themeId);
+        }
+    }
+
+    private void SelectTheme(string themeId)
+    {
+        if (string.Equals(_currentThemeId, themeId, StringComparison.Ordinal))
+            return;
+
+        _currentThemeId = themeId;
+        ApplyTheme(_isLightTheme);
+    }
+
     private void ApplyTheme(bool isLight)
     {
-        if (isLight)
-        {
-            Resources["WindowBgBrush"] = Freeze(Color.FromRgb(232, 240, 250));
-            Resources["PrimaryTextBrush"] = Freeze(Color.FromRgb(15, 23, 42));
-            Resources["SecondaryTextBrush"] = Freeze(Color.FromRgb(71, 85, 105));
-            Resources["DisabledTextBrush"] = Freeze(Color.FromRgb(148, 163, 184));
+        var theme = ThemeCatalog.FindById(_currentThemeId);
+        var p = theme.GetPalette(isLight);
 
-            Resources["GlassCardBackground"] = CreateGradient(
-                Color.FromArgb(202, 255, 255, 255),
-                Color.FromArgb(164, 241, 245, 249),
-                Color.FromArgb(188, 248, 250, 252));
-            Resources["GlassCardBorder"] = CreateGradient(
-                Color.FromArgb(235, 255, 255, 255),
-                Color.FromArgb(120, 148, 163, 184),
-                Color.FromArgb(180, 125, 211, 252));
-            Resources["GlassInnerBackground"] = CreateVerticalGradient(
-                Color.FromArgb(150, 255, 255, 255),
-                Color.FromArgb(125, 241, 245, 249));
-            Resources["GlassInnerBorder"] = Freeze(Color.FromArgb(95, 148, 163, 184));
+        Resources["WindowBgBrush"] = Freeze(ParseHexColor(p.WindowBgTop));
+        Resources["PrimaryTextBrush"] = Freeze(ParseHexColor(p.PrimaryText));
+        Resources["SecondaryTextBrush"] = Freeze(ParseHexColor(p.SecondaryText));
+        Resources["DisabledTextBrush"] = Freeze(ParseHexColor(p.DisabledText));
 
-            Resources["ControlBgBrush"] = Freeze(Color.FromArgb(175, 255, 255, 255));
-            Resources["ControlHoverBgBrush"] = Freeze(Color.FromArgb(225, 255, 255, 255));
-            Resources["ControlDisabledBgBrush"] = Freeze(Color.FromArgb(115, 226, 232, 240));
-            Resources["ControlBorderBrush"] = Freeze(Color.FromArgb(140, 148, 163, 184));
-            Resources["ControlHoverBorderBrush"] = Freeze(Color.FromArgb(200, 14, 165, 233));
-            Resources["ControlDisabledBorderBrush"] = Freeze(Color.FromArgb(75, 148, 163, 184));
-            Resources["ControlArrowBrush"] = Freeze(Color.FromRgb(71, 85, 105));
+        Resources["GlassCardBackground"] = CreateGradient(
+            ParseHexColor(p.GlassCardTop),
+            ParseHexColor(p.GlassCardMid),
+            ParseHexColor(p.GlassCardBottom));
+        Resources["GlassCardBorder"] = CreateGradient(
+            ParseHexColor(p.GlassBorderTop),
+            ParseHexColor(p.GlassBorderMid),
+            ParseHexColor(p.GlassBorderBottom));
+        Resources["GlassInnerBackground"] = CreateVerticalGradient(
+            ParseHexColor(p.GlassInnerTop),
+            ParseHexColor(p.GlassInnerBottom));
+        Resources["GlassInnerBorder"] = Freeze(ParseHexColor(p.GlassInnerBorder));
 
-            Resources["PopupBgBrush"] = Freeze(Color.FromArgb(245, 255, 255, 255));
-            Resources["PopupBorderBrush"] = Freeze(Color.FromArgb(160, 56, 189, 248));
-            Resources["ItemHoverBrush"] = Freeze(Color.FromArgb(65, 56, 189, 248));
-            Resources["ItemSelectedBrush"] = Freeze(Color.FromArgb(95, 14, 165, 233));
+        Resources["ControlBgBrush"] = Freeze(ParseHexColor(p.ControlBg));
+        Resources["ControlHoverBgBrush"] = Freeze(ParseHexColor(p.ControlHoverBg));
+        Resources["ControlDisabledBgBrush"] = Freeze(ParseHexColor(p.ControlDisabledBg));
+        Resources["ControlBorderBrush"] = Freeze(ParseHexColor(p.ControlBorder));
+        Resources["ControlHoverBorderBrush"] = Freeze(ParseHexColor(p.ControlHoverBorder));
+        Resources["ControlDisabledBorderBrush"] = Freeze(ParseHexColor(p.ControlDisabledBorder));
+        Resources["ControlArrowBrush"] = Freeze(ParseHexColor(p.ControlArrow));
 
-            Resources["GridHeaderBgBrush"] = Freeze(Color.FromArgb(150, 226, 232, 240));
-            Resources["GridAltRowBrush"] = Freeze(Color.FromArgb(55, 226, 232, 240));
-            Resources["GridLineBrush"] = Freeze(Color.FromArgb(65, 148, 163, 184));
+        Resources["PopupBgBrush"] = Freeze(ParseHexColor(p.PopupBg));
+        Resources["PopupBorderBrush"] = Freeze(ParseHexColor(p.PopupBorder));
+        Resources["ItemHoverBrush"] = Freeze(ParseHexColor(p.ItemHover));
+        Resources["ItemSelectedBrush"] = Freeze(ParseHexColor(p.ItemSelected));
 
-            Resources["ToolTipBgBrush"] = Freeze(Color.FromArgb(245, 255, 255, 255));
-            Resources["ToolTipFgBrush"] = Freeze(Color.FromRgb(15, 23, 42));
-            Resources["ToolTipBorderBrush"] = Freeze(Color.FromArgb(160, 56, 189, 248));
-            Resources["SpeedBadgeBgBrush"] = Freeze(Color.FromArgb(175, 255, 255, 255));
+        Resources["GridHeaderBgBrush"] = Freeze(ParseHexColor(p.GridHeaderBg));
+        Resources["GridAltRowBrush"] = Freeze(ParseHexColor(p.GridAltRow));
+        Resources["GridLineBrush"] = Freeze(ParseHexColor(p.GridLine));
 
-            Resources["SecondaryBtnBgBrush"] = Freeze(Color.FromArgb(175, 255, 255, 255));
-            Resources["SecondaryBtnHoverBgBrush"] = Freeze(Color.FromArgb(230, 240, 249, 255));
-            Resources["ActiveTabBgBrush"] = Freeze(Color.FromArgb(130, 56, 189, 248));
-            Resources["ActiveTabBorderBrush"] = Freeze(Color.FromArgb(220, 2, 132, 199));
+        Resources["ToolTipBgBrush"] = Freeze(ParseHexColor(p.ToolTipBg));
+        Resources["ToolTipFgBrush"] = Freeze(ParseHexColor(p.ToolTipFg));
+        Resources["ToolTipBorderBrush"] = Freeze(ParseHexColor(p.PopupBorder));
+        Resources["SpeedBadgeBgBrush"] = Freeze(ParseHexColor(p.SpeedBadgeBg));
 
-            UpdateThemeButtonLabel();
-        }
-        else
-        {
-            Resources["WindowBgBrush"] = Freeze(Color.FromRgb(6, 10, 20));
-            Resources["PrimaryTextBrush"] = Freeze(Color.FromRgb(241, 245, 249));
-            Resources["SecondaryTextBrush"] = Freeze(Color.FromRgb(148, 163, 184));
-            Resources["DisabledTextBrush"] = Freeze(Color.FromRgb(100, 116, 139));
+        Resources["SecondaryBtnBgBrush"] = Freeze(ParseHexColor(p.SecondaryBtnBg));
+        Resources["SecondaryBtnHoverBgBrush"] = Freeze(ParseHexColor(p.SecondaryBtnHoverBg));
+        Resources["ActiveTabBgBrush"] = Freeze(ParseHexColor(p.ActiveTabBg));
+        Resources["ActiveTabBorderBrush"] = Freeze(ParseHexColor(p.ActiveTabBorder));
 
-            Resources["GlassCardBackground"] = CreateGradient(
-                Color.FromArgb(136, 20, 30, 51),
-                Color.FromArgb(102, 14, 22, 40),
-                Color.FromArgb(124, 24, 38, 64));
-            Resources["GlassCardBorder"] = CreateGradient(
-                Color.FromArgb(98, 255, 255, 255),
-                Color.FromArgb(30, 255, 255, 255),
-                Color.FromArgb(56, 125, 211, 252));
-            Resources["GlassInnerBackground"] = CreateVerticalGradient(
-                Color.FromArgb(88, 10, 17, 32),
-                Color.FromArgb(68, 7, 12, 24));
-            Resources["GlassInnerBorder"] = Freeze(Color.FromArgb(36, 255, 255, 255));
+        Resources["ProgressFillBrush"] = CreateHorizontalGradient(
+            ParseHexColor(p.AccentPrimary),
+            ParseHexColor(p.AccentSecondary));
 
-            Resources["ControlBgBrush"] = Freeze(Color.FromArgb(88, 26, 37, 58));
-            Resources["ControlHoverBgBrush"] = Freeze(Color.FromArgb(114, 35, 50, 77));
-            Resources["ControlDisabledBgBrush"] = Freeze(Color.FromArgb(48, 30, 41, 59));
-            Resources["ControlBorderBrush"] = Freeze(Color.FromArgb(66, 255, 255, 255));
-            Resources["ControlHoverBorderBrush"] = Freeze(Color.FromArgb(112, 125, 211, 252));
-            Resources["ControlDisabledBorderBrush"] = Freeze(Color.FromArgb(30, 255, 255, 255));
-            Resources["ControlArrowBrush"] = Freeze(Color.FromRgb(148, 163, 184));
+        UpdateThemeButtonLabel();
+        HighlightActiveButton(PolarityDarkButton, !isLight);
+        HighlightActiveButton(PolarityLightButton, isLight);
+        ActiveThemeSummaryText.Text = $"Активна: {theme.Name} ({theme.WeatherLabel}) · {(isLight ? "Светлая версия" : "Тёмная версия")}";
 
-            Resources["PopupBgBrush"] = Freeze(Color.FromArgb(242, 15, 23, 42));
-            Resources["PopupBorderBrush"] = Freeze(Color.FromArgb(85, 125, 211, 252));
-            Resources["ItemHoverBrush"] = Freeze(Color.FromArgb(69, 56, 189, 248));
-            Resources["ItemSelectedBrush"] = Freeze(Color.FromArgb(102, 2, 132, 199));
+        bool animate = WeatherAnimationCheckBox.IsChecked != false;
+        _weatherEngine.Configure(theme.WeatherEffect, isLight, animate);
+        AmbientOrbCanvas.Visibility = animate ? Visibility.Visible : Visibility.Collapsed;
 
-            Resources["GridHeaderBgBrush"] = Freeze(Color.FromArgb(68, 22, 32, 51));
-            Resources["GridAltRowBrush"] = Freeze(Color.FromArgb(22, 255, 255, 255));
-            Resources["GridLineBrush"] = Freeze(Color.FromArgb(24, 255, 255, 255));
-
-            Resources["ToolTipBgBrush"] = Freeze(Color.FromArgb(236, 15, 23, 42));
-            Resources["ToolTipFgBrush"] = Freeze(Color.FromRgb(226, 232, 240));
-            Resources["ToolTipBorderBrush"] = Freeze(Color.FromArgb(85, 125, 211, 252));
-            Resources["SpeedBadgeBgBrush"] = Freeze(Color.FromArgb(72, 10, 17, 32));
-
-            Resources["SecondaryBtnBgBrush"] = Freeze(Color.FromArgb(96, 34, 48, 71));
-            Resources["SecondaryBtnHoverBgBrush"] = Freeze(Color.FromArgb(132, 49, 68, 99));
-            Resources["ActiveTabBgBrush"] = Freeze(Color.FromArgb(117, 2, 132, 199));
-            Resources["ActiveTabBorderBrush"] = Freeze(Color.FromArgb(153, 125, 211, 252));
-
-            UpdateThemeButtonLabel();
-        }
-
+        RefreshThemeCards();
         ApplyDwmTheme(isLight);
 
         var pending = GetPendingBrush();
@@ -319,8 +381,49 @@ public partial class MainWindow : Window
         RedrawSpeedChart();
     }
 
+    private void RefreshThemeCards()
+    {
+        _visibleThemes.Clear();
+        foreach (var theme in ThemeCatalog.GetThemes())
+        {
+            if (_currentThemeFilter != "All" &&
+                !string.Equals(theme.Category, _currentThemeFilter, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            bool isSelected = string.Equals(theme.Id, _currentThemeId, StringComparison.Ordinal);
+            var previewPalette = theme.GetPalette(_isLightTheme);
+
+            var bgBrush = CreateGradient(
+                ParseHexColor(previewPalette.GlassInnerTop),
+                ParseHexColor(previewPalette.GlassCardMid),
+                ParseHexColor(previewPalette.GlassCardBottom));
+            Brush borderBrush = isSelected
+                ? CreateHorizontalGradient(ParseHexColor(previewPalette.AccentPrimary), ParseHexColor(previewPalette.AccentSecondary))
+                : Freeze(ParseHexColor(previewPalette.GlassInnerBorder));
+
+            _visibleThemes.Add(new ThemeCardViewModel(
+                Id: theme.Id,
+                Name: theme.Name,
+                Category: theme.Category,
+                WeatherLabel: theme.WeatherLabel,
+                Description: theme.Description,
+                IsSelected: isSelected,
+                CardBackgroundBrush: bgBrush,
+                CardBorderBrush: borderBrush,
+                Swatch0Brush: Freeze(ParseHexColor(theme.PreviewHexColors[0])),
+                Swatch1Brush: Freeze(ParseHexColor(theme.PreviewHexColors[1])),
+                Swatch2Brush: Freeze(ParseHexColor(theme.PreviewHexColors[2]))));
+        }
+    }
+
     private void AmbientTimer_Tick(object? sender, EventArgs e)
     {
+        bool animate = WeatherAnimationCheckBox?.IsChecked != false;
+        if (!animate)
+            return;
+
         double t = _ambientStopwatch.Elapsed.TotalSeconds;
         double w = Math.Max(900, ActualWidth);
         double h = Math.Max(650, ActualHeight);
@@ -337,13 +440,28 @@ public partial class MainWindow : Window
         Orb4Transform.X = w * 0.62 + Math.Cos(t * 0.18 + 2.2) * (w * 0.20);
         Orb4Transform.Y = h * 0.45 + Math.Sin(t * 0.25 + 1.1) * (h * 0.22);
 
-        double sat = _isLightTheme ? 0.86 : 0.84;
-        double lit = _isLightTheme ? 0.62 : 0.56;
+        var palette = ThemeCatalog.FindById(_currentThemeId).GetPalette(_isLightTheme);
+        double drift = palette.OrbHueDrift;
+        double sat = palette.OrbSaturation;
+        double lit = palette.OrbLightness;
 
-        SetOrbColor(Orb1Stop0, Orb1Stop1, (215 + t * 14) % 360.0, sat, lit);
-        SetOrbColor(Orb2Stop0, Orb2Stop1, (185 + t * 18) % 360.0, sat, lit);
-        SetOrbColor(Orb3Stop0, Orb3Stop1, (155 + t * 12) % 360.0, sat, lit);
-        SetOrbColor(Orb4Stop0, Orb4Stop1, (265 + t * 16) % 360.0, sat, lit);
+        SetOrbColor(Orb1Stop0, Orb1Stop1, (palette.OrbHue1 + Math.Sin(t * 0.30) * drift + 360.0) % 360.0, sat, lit);
+        SetOrbColor(Orb2Stop0, Orb2Stop1, (palette.OrbHue2 + Math.Cos(t * 0.26) * drift + 360.0) % 360.0, sat, lit);
+        SetOrbColor(Orb3Stop0, Orb3Stop1, (palette.OrbHue3 + Math.Sin(t * 0.22 + 1.2) * drift + 360.0) % 360.0, sat, lit);
+        SetOrbColor(Orb4Stop0, Orb4Stop1, (palette.OrbHue4 + Math.Cos(t * 0.28 + 2.1) * drift + 360.0) % 360.0, sat, lit);
+
+        _weatherEngine.Update(t, w, h);
+    }
+
+    private static Color ParseHexColor(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+    private static LinearGradientBrush CreateHorizontalGradient(Color c0, Color c1)
+    {
+        var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        g.GradientStops.Add(new GradientStop(c0, 0));
+        g.GradientStops.Add(new GradientStop(c1, 1));
+        g.Freeze();
+        return g;
     }
 
     private static void SetOrbColor(GradientStop centerStop, GradientStop edgeStop, double hue, double sat, double lit)
@@ -1542,4 +1660,23 @@ public partial class MainWindow : Window
         string EndGBText,
         string SizeGBText,
         string FileSystemText);
+
+    private sealed record ThemeCardViewModel(
+        string Id,
+        string Name,
+        string Category,
+        string WeatherLabel,
+        string Description,
+        bool IsSelected,
+        Brush CardBackgroundBrush,
+        Brush CardBorderBrush,
+        Brush Swatch0Brush,
+        Brush Swatch1Brush,
+        Brush Swatch2Brush)
+    {
+        public Thickness CardBorderThickness => IsSelected ? new Thickness(2) : new Thickness(1);
+        public Visibility ActiveBadgeVisibility => IsSelected ? Visibility.Visible : Visibility.Collapsed;
+        public string ActionText => IsSelected ? "✓ Текущая тема" : "Применить тему";
+        public bool CanApply => !IsSelected;
+    }
 }
