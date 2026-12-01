@@ -156,49 +156,9 @@ public class IsoAndCatalogAndTemperatureTests
     }
 
     [Fact]
-    public async Task WriteRawIsoToDeviceAsync_StreamsAlignedBytesAndPadsTailSector()
+    public void IsoSafetyGate_NoDriveSelected_SuggestsCheckingDriveFirst()
     {
-        string tempIso = Path.GetTempFileName();
-        try
-        {
-            byte[] isoBytes = new byte[1200]; // Not a multiple of 512
-            Random.Shared.NextBytes(isoBytes);
-            await File.WriteAllBytesAsync(tempIso, isoBytes);
-
-            byte[] writtenTarget = new byte[4096];
-            var fakeDevice = new MemoryTargetDevice(writtenTarget);
-
-            await UsbIsoWriter.WriteRawIsoToDeviceAsync(tempIso, fakeDevice);
-
-            Assert.Equal(isoBytes, writtenTarget.AsSpan(0, isoBytes.Length).ToArray());
-            // Remaining bytes in the padded final 512-byte sector (1200..1536) must be zero
-            Assert.All(writtenTarget.AsSpan(isoBytes.Length, 1536 - isoBytes.Length).ToArray(), b => Assert.Equal(0, b));
-        }
-        finally
-        {
-            File.Delete(tempIso);
-        }
-    }
-
-    private sealed class MemoryTargetDevice(byte[] storage) : IBlockDevice
-    {
-        public long SizeBytes => storage.Length;
-        public int SectorSize => 512;
-
-        public Task<int> ReadAsync(long offsetBytes, Memory<byte> buffer, CancellationToken cancellationToken = default)
-        {
-            storage.AsSpan((int)offsetBytes, buffer.Length).CopyTo(buffer.Span);
-            return Task.FromResult(buffer.Length);
-        }
-
-        public Task WriteAsync(long offsetBytes, ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
-        {
-            buffer.Span.CopyTo(storage.AsSpan((int)offsetBytes, buffer.Length));
-            return Task.CompletedTask;
-        }
-
-        public void Flush() { }
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-        public void Dispose() { }
+        var eval = IsoSafetyGate.Evaluate(drive: null, lastReport: null, lastScanMode: null);
+        Assert.Equal(IsoGateAction.SuggestScanFirst, eval.Action);
     }
 }

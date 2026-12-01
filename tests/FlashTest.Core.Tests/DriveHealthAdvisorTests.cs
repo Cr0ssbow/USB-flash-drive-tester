@@ -72,3 +72,4 @@ public class DriveHealthAdvisorTests
         Assert.Contains("поддель", advice.Recommendation, StringComparison.OrdinalIgnoreCase);
     }
 }
+

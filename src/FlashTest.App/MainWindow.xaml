@@ -570,17 +570,6 @@
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="TabIsoInstallButton" Height="40"
-                                Style="{StaticResource NavTabButton}"
-                                ToolTipService.InitialShowDelay="0"
-                                ToolTip="Запись загрузочных ISO-образов Windows и Linux на флешку с проверкой битых зон"
-                                Click="TabIsoInstallButton_Click" Margin="0,0,0,8">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="💿" FontSize="15" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="NavIsoLabel" Text="Установка ISO" Margin="10,0,0,0" VerticalAlignment="Center"/>
-                            </StackPanel>
-                        </Button>
-
                         <Button x:Name="TabDownloadsButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
@@ -1047,28 +1036,29 @@
             </Grid>
 
             <!-- ==================== SECTION 2: ISO INSTALLER ==================== -->
-            <Grid x:Name="IsoInstallerSection" Visibility="Collapsed">
+            <!-- ==================== SECTION 2: DOWNLOAD CENTER ==================== -->
+            <Grid x:Name="DownloadCenterSection" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- ISO Safety Banner -->
-                <Border x:Name="IsoSafetyBanner" Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <!-- Pre-ISO/MCT Full Check Recommendation Banner -->
+                <Border x:Name="DownloadSafetyBanner" Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                            <TextBlock x:Name="IsoSafetyTitleText"
-                                       Text="Перед записью Windows / Linux ISO проверьте флешку на битые участки"
-                                       FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
-                            <TextBlock x:Name="IsoSafetyBodyText"
-                                       Text="Если на флешке есть битые сектора (например, после первых 6 ГБ), образ системы повредится и установка Windows прервётся с ошибкой."
-                                       Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="DownloadSafetyTitleText"
+                                       Text="Перед установкой ISO / Media Creation Tool проверьте флешку полностью"
+                                       FontWeight="Bold" FontSize="13.5" Margin="0,0,0,3"/>
+                            <TextBlock x:Name="DownloadSafetyBodyText"
+                                       Text="Если флешка ещё не прошла полную проверку, образ или установщик Windows может записаться на битые участки."
+                                       Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button x:Name="GoToDiagnosticsButton" Grid.Column="1"
                                 Content="Проверить флешку →"
@@ -1078,128 +1068,8 @@
                     </Grid>
                 </Border>
 
-                <!-- ISO Source & Options Card -->
-                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <TextBlock Text="ISO-образ:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                            <Border Grid.Column="1" Background="{DynamicResource GlassInnerBackground}"
-                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" Margin="0,0,10,0">
-                                <TextBox x:Name="IsoPathTextBox" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
-                                         BorderThickness="0" Padding="10,7" VerticalContentAlignment="Center"
-                                         TextChanged="IsoPathTextBox_TextChanged"/>
-                            </Border>
-                            <Button x:Name="BrowseIsoButton" Grid.Column="2" Content="Выбрать .ISO..."
-                                    Style="{StaticResource SecondaryButton}" Click="BrowseIsoButton_Click" Margin="0,0,10,0"/>
-                            <Button Grid.Column="3" Content="Скачать ISO в Центре загрузок →"
-                                    Style="{StaticResource SecondaryButton}" Click="TabDownloadsButton_Click"/>
-                        </Grid>
-
-                        <Grid Grid.Row="1">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
-                                <TextBlock Text="Способ записи:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
-                                <ComboBox x:Name="IsoWriteModeComboBox" Width="380" Height="34" SelectedIndex="0" Margin="0,0,6,0">
-                                    <ComboBoxItem Content="Автоопределение (Windows UEFI или Linux Hybrid)" Tag="Auto"/>
-                                    <ComboBoxItem Content="Windows 10/11/Server UEFI (FAT32 + авторазбиение >4 ГБ)" Tag="Windows"/>
-                                    <ComboBoxItem Content="Ubuntu / Linux (прямая побайтовая запись образа)" Tag="Raw"/>
-                                </ComboBox>
-                                <Border Style="{StaticResource HelpBadgeStyle}">
-                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    <Border.ToolTip>
-                                        <StackPanel>
-                                            <TextBlock Text="Какой способ выбрать:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
-                                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                                <Run Text="• Автоопределение: " FontWeight="SemiBold" Foreground="#10B981"/>
-                                                <Run Text="программа сама заглядывает внутрь ISO. Если это Windows — готовит загрузочный UEFI-раздел (и автоматически режет большой install.wim > 4 ГБ для FAT32); если Ubuntu/Linux — пишет образ напрямую."/>
-                                            </TextBlock>
-                                            <TextBlock TextWrapping="Wrap">
-                                                <Run Text="• Прямая запись: " FontWeight="SemiBold"/>
-                                                <Run Text="аналог записи dd/Rufus DD-mode для гибридных образов Ubuntu Desktop/Server."/>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </Border.ToolTip>
-                                </Border>
-                            </StackPanel>
-
-                            <Button x:Name="WriteIsoButton" Grid.Column="3" Content="Записать ISO на флешку"
-                                    Style="{StaticResource PrimaryButton}"
-                                    IsEnabled="False"
-                                    Click="WriteIsoButton_Click" Margin="0,0,8,0"/>
-
-                            <Button x:Name="CancelIsoWriteButton" Grid.Column="4" Content="Отменить"
-                                    Style="{StaticResource DangerButton}"
-                                    IsEnabled="False"
-                                    Click="CancelIsoWriteButton_Click"/>
-                        </Grid>
-                    </Grid>
-                </Border>
-
-                <!-- ISO Write Progress -->
-                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,0,0,12">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                            <TextBlock x:Name="IsoStatusTextBlock" Text="Выберите USB-флешку и файл .ISO для записи." FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <ProgressBar x:Name="IsoProgressBar" Style="{StaticResource GlassProgressBar}" Minimum="0" Maximum="100" Value="0"/>
-                        </StackPanel>
-                        <Border Grid.Column="1" Background="{DynamicResource SpeedBadgeBgBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
-                                CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
-                            <TextBlock x:Name="IsoSpeedBadge" Text="0.0 МБ/с" FontSize="16" FontWeight="Bold" Foreground="#0284C7"/>
-                        </Border>
-                    </Grid>
-                </Border>
-
-                <!-- ISO Write Log -->
-                <Border Grid.Row="3" Style="{StaticResource CardStyle}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="Журнал записи ISO-образа" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                        <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
-                                BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9">
-                            <TextBox x:Name="IsoLogBox" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
-                                     BorderThickness="0" FontFamily="Consolas" FontSize="12"
-                                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="10"/>
-                        </Border>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- ==================== SECTION 3: DOWNLOAD CENTER ==================== -->
-            <Grid x:Name="DownloadCenterSection" Visibility="Collapsed">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
                 <!-- Filter & Download Folder Header -->
-                <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,12">
+                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -1233,7 +1103,7 @@
                 </Border>
 
                 <!-- Catalog List -->
-                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="DownloadCatalogItems">
                             <ItemsControl.ItemTemplate>
@@ -1244,7 +1114,6 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
 
@@ -1257,13 +1126,6 @@
                                                     Style="{StaticResource PrimaryButton}"
                                                     Tag="{Binding}"
                                                     Click="DownloadCatalogItem_Click"
-                                                    VerticalAlignment="Center" Margin="0,0,8,0"/>
-
-                                            <Button Grid.Column="2" Content="Записать на флешку →"
-                                                    Style="{StaticResource SecondaryButton}"
-                                                    Visibility="{Binding FlashButtonVisibility}"
-                                                    Tag="{Binding}"
-                                                    Click="UseDownloadedIso_Click"
                                                     VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
@@ -1274,7 +1136,7 @@
                 </Border>
 
                 <!-- Active Download Progress -->
-                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,10">
+                <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="14,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>

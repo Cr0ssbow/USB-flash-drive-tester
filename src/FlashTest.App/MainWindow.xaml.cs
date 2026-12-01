@@ -16,7 +16,6 @@ using FlashTest.Core.Iso;
 using FlashTest.Core.Models;
 using FlashTest.Core.Partitioning;
 using FlashTest.Core.Windows;
-using Microsoft.Win32;
 
 namespace FlashTest.App;
 
@@ -57,14 +56,12 @@ public partial class MainWindow : Window
     private string _currentDownloadFilter = "All";
 
     private CancellationTokenSource? _scanCts;
-    private CancellationTokenSource? _isoCts;
     private CancellationTokenSource? _downloadCts;
     private ScanReport? _lastReport;
     private int? _lastScannedDiskNumber;
     private ScanMode? _lastScanMode;
     private PartitionPlan? _currentPlan;
     private bool _isBusy;
-    private bool _isIsoBusy;
     private bool _isDownloading;
     private bool _isLightTheme;
     private bool _isDrawerCollapsed;
@@ -84,7 +81,7 @@ public partial class MainWindow : Window
 
         InitializeDownloadCatalog();
         RefreshDrives(preserveSelection: false);
-        UpdateIsoSafetyBanner();
+        UpdateDownloadSafetyBanner();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -115,8 +112,7 @@ public partial class MainWindow : Window
     // ==================== NAVIGATION TABS ====================
 
     private void TabDiagnosticsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(0);
-    private void TabIsoInstallButton_Click(object sender, RoutedEventArgs e) => SwitchSection(1);
-    private void TabDownloadsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(2);
+    private void TabDownloadsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(1);
     private void GoToDiagnosticsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(0);
 
     private void ToggleDrawerButton_Click(object sender, RoutedEventArgs e)
@@ -129,13 +125,11 @@ public partial class MainWindow : Window
         DrawerBrandTextPanel.Visibility = textVis;
         DrawerNavHeaderText.Visibility = textVis;
         NavDiagnosticsLabel.Visibility = textVis;
-        NavIsoLabel.Visibility = textVis;
         NavDownloadsLabel.Visibility = textVis;
         TemperatureHelpBadge.Visibility = textVis;
 
         var navAlign = _isDrawerCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         TabDiagnosticsButton.HorizontalContentAlignment = navAlign;
-        TabIsoInstallButton.HorizontalContentAlignment = navAlign;
         TabDownloadsButton.HorizontalContentAlignment = navAlign;
 
         if (_isDrawerCollapsed)
@@ -174,20 +168,18 @@ public partial class MainWindow : Window
     private void SwitchSection(int index)
     {
         DiagnosticsSection.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
-        IsoInstallerSection.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
-        DownloadCenterSection.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        DownloadCenterSection.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
 
         HighlightActiveButton(TabDiagnosticsButton, index == 0);
-        HighlightActiveButton(TabIsoInstallButton, index == 1);
-        HighlightActiveButton(TabDownloadsButton, index == 2);
+        HighlightActiveButton(TabDownloadsButton, index == 1);
 
         if (index == 1)
         {
-            UpdateIsoSafetyBanner();
-        }
-        else if (index == 2 && !_ovgorskiyLoaded)
-        {
-            _ = LoadOvgorskiyBuildsAsync();
+            UpdateDownloadSafetyBanner();
+            if (!_ovgorskiyLoaded)
+            {
+                _ = LoadOvgorskiyBuildsAsync();
+            }
         }
     }
 
@@ -440,7 +432,7 @@ public partial class MainWindow : Window
         }
 
         UpdateSelectedDriveTemperature();
-        UpdateIsoSafetyBanner();
+        UpdateDownloadSafetyBanner();
         UpdateControlStates();
     }
 
@@ -469,14 +461,14 @@ public partial class MainWindow : Window
         }
 
         UpdateSelectedDriveTemperature();
-        UpdateIsoSafetyBanner();
+        UpdateDownloadSafetyBanner();
         UpdateControlStates();
     }
 
     private void TempTimer_Tick(object? sender, EventArgs e)
     {
         // Only poll the manually selected drive when not actively writing raw disk sectors
-        if (!_isBusy && !_isIsoBusy && SelectedDrive is not null)
+        if (!_isBusy && SelectedDrive is not null)
         {
             UpdateSelectedDriveTemperature();
         }
@@ -635,7 +627,7 @@ public partial class MainWindow : Window
             _scanCts = null;
             _isBusy = false;
             UpdateSelectedDriveTemperature();
-            UpdateIsoSafetyBanner();
+            UpdateDownloadSafetyBanner();
             UpdateControlStates();
         }
     }
@@ -657,7 +649,6 @@ public partial class MainWindow : Window
         _liveTimer.Stop();
         _tempTimer.Stop();
         _scanCts?.Cancel();
-        _isoCts?.Cancel();
         _downloadCts?.Cancel();
         base.OnClosed(e);
     }
@@ -992,202 +983,70 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==================== SECTION 2: ISO INSTALLER ====================
+    // ==================== SECTION 2: DOWNLOAD CENTER & PRE-ISO SAFETY CHECK ====================
 
-    private void BrowseIsoButton_Click(object sender, RoutedEventArgs e)
+    private void UpdateDownloadSafetyBanner()
     {
-        var dlg = new OpenFileDialog
-        {
-            Title = "Выберите ISO-образ (Windows 10/11/Server или Ubuntu)",
-            Filter = "ISO-образы (*.iso)|*.iso|Все файлы (*.*)|*.*",
-            InitialDirectory = Directory.Exists(_downloadsRoot) ? _downloadsRoot : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
-        };
+        if (DownloadSafetyTitleText is null || DownloadSafetyBodyText is null) return;
 
-        if (dlg.ShowDialog(this) == true)
-        {
-            IsoPathTextBox.Text = dlg.FileName;
-        }
-    }
-
-    private void IsoPathTextBox_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        UpdateIsoSafetyBanner();
-        UpdateControlStates();
-    }
-
-    private void UpdateIsoSafetyBanner()
-    {
-        if (IsoSafetyTitleText is null || IsoSafetyBodyText is null) return;
-
-        if (SelectedDrive is not { } drive)
-        {
-            IsoSafetyTitleText.Text = "Выберите USB-накопитель в списке выше";
-            IsoSafetyTitleText.SetResourceReference(ForegroundProperty, "PrimaryTextBrush");
-            IsoSafetyBodyText.Text = "После выбора флешки мы проверим, проходила ли она диагностику на битые участки.";
-            GoToDiagnosticsButton.Visibility = Visibility.Visible;
-            return;
-        }
-
-        long isoSize = File.Exists(IsoPathTextBox.Text) ? new FileInfo(IsoPathTextBox.Text).Length : 0;
-        var eval = IsoSafetyGate.Evaluate(drive, _lastReport, _lastScanMode, isoSize);
-
-        IsoSafetyTitleText.Text = eval.Title;
-        IsoSafetyBodyText.Text = eval.Message.Replace("\n\n", " ");
+        var eval = IsoSafetyGate.Evaluate(SelectedDrive, _lastReport, _lastScanMode);
+        DownloadSafetyTitleText.Text = eval.Title;
+        DownloadSafetyBodyText.Text = eval.Message.Replace("\n\n", " ");
 
         switch (eval.Action)
         {
             case IsoGateAction.SafeToProceed:
-                IsoSafetyTitleText.Foreground = HealthyBrush;
+                DownloadSafetyTitleText.Foreground = HealthyBrush;
                 GoToDiagnosticsButton.Visibility = Visibility.Collapsed;
                 break;
             case IsoGateAction.SuggestScanFirst:
-                IsoSafetyTitleText.Foreground = FakeWrapBrush;
+                DownloadSafetyTitleText.Foreground = FakeWrapBrush;
                 GoToDiagnosticsButton.Visibility = Visibility.Visible;
                 break;
             case IsoGateAction.WarnBadDrive:
-                IsoSafetyTitleText.Foreground = BadBrush;
+                DownloadSafetyTitleText.Foreground = BadBrush;
                 GoToDiagnosticsButton.Visibility = Visibility.Visible;
                 break;
         }
     }
 
-    private async void WriteIsoButton_Click(object sender, RoutedEventArgs e)
+    private bool ConfirmBeforeIsoOrMctDownload(DownloadCatalogItem item)
     {
-        var drive = SelectedDrive;
-        string isoPath = IsoPathTextBox.Text.Trim();
-        if (drive is null || !File.Exists(isoPath)) return;
-
-        long isoSize = new FileInfo(isoPath).Length;
-        var eval = IsoSafetyGate.Evaluate(drive, _lastReport, _lastScanMode, isoSize);
+        var eval = IsoSafetyGate.Evaluate(SelectedDrive, _lastReport, _lastScanMode);
 
         if (eval.Action == IsoGateAction.SuggestScanFirst)
         {
-            var checkChoice = MessageBox.Show(
-                $"{eval.Message}\n\nПерейти во вкладку «Проверка и разделы», чтобы сначала проверить флешку?\n" +
-                "(Да — проверить флешку, Нет — всё равно продолжить запись ISO)",
+            var choice = MessageBox.Show(
+                $"{eval.Message}\n\n" +
+                $"Вы собираетесь открыть/скачать: «{item.Title}».\n\n" +
+                "Перейти во вкладку «Проверка и разделы», чтобы сначала полностью проверить флешку?\n" +
+                "(Да — проверить флешку, Нет — всё равно скачать)",
                 eval.Title,
                 MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Warning);
 
-            if (checkChoice == MessageBoxResult.Yes)
+            if (choice == MessageBoxResult.Yes)
             {
                 SwitchSection(0);
-                return;
+                return false;
             }
-            if (checkChoice != MessageBoxResult.No)
-            {
-                return;
-            }
+            return choice == MessageBoxResult.No;
         }
-        else if (eval.Action == IsoGateAction.WarnBadDrive)
+
+        if (eval.Action == IsoGateAction.WarnBadDrive)
         {
-            var riskChoice = MessageBox.Show(
-                $"{eval.Message}\n\nВы уверены, что хотите всё равно записать ISO на эту флешку?",
+            var choice = MessageBox.Show(
+                $"{eval.Message}\n\n" +
+                "Всё равно продолжить скачивание?",
                 eval.Title,
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Error);
 
-            if (riskChoice != MessageBoxResult.Yes)
-            {
-                return;
-            }
+            return choice == MessageBoxResult.Yes;
         }
 
-        var finalConfirm = MessageBox.Show(
-            $"ВНИМАНИЕ!\n\nНакопитель: {drive.DisplayName}\nОбраз: {System.IO.Path.GetFileName(isoPath)} ({isoSize / (1024.0 * 1024.0 * 1024.0):F2} ГБ)\n\n" +
-            "Все текущие файлы на выбранной флешке будут БЕЗВОЗВРАТНО УДАЛЕНЫ!\nНачать запись загрузочного образа?",
-            "Подтверждение записи ISO",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        if (finalConfirm != MessageBoxResult.Yes) return;
-
-        var mode = (IsoWriteModeComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() switch
-        {
-            "Windows" => IsoWriteMode.WindowsUefiFat32,
-            "Raw" => IsoWriteMode.RawHybridImage,
-            _ => IsoWriteMode.Auto
-        };
-
-        _isIsoBusy = true;
-        _isoCts = new CancellationTokenSource();
-        IsoLogBox.Clear();
-        IsoProgressBar.Value = 0;
-        IsoSpeedBadge.Text = "0.0 МБ/с";
-        AppendIsoLog($"Старт записи {System.IO.Path.GetFileName(isoPath)} на Диск {drive.DiskNumber} ({drive.Model})");
-        UpdateControlStates();
-
-        string? lastLoggedMsg = null;
-        var progress = new Progress<IsoWriteProgress>(p =>
-        {
-            IsoProgressBar.Value = p.Percent;
-            IsoStatusTextBlock.Text = $"{p.StatusMessage} ({p.Percent:F1}%)";
-            if (p.SpeedMBps > 0)
-            {
-                IsoSpeedBadge.Text = $"{p.SpeedMBps:F1} МБ/с";
-            }
-
-            if (!p.StatusMessage.StartsWith("Копирование:", StringComparison.Ordinal) &&
-                !p.StatusMessage.StartsWith("Запись образа:", StringComparison.Ordinal) &&
-                p.StatusMessage != lastLoggedMsg)
-            {
-                lastLoggedMsg = p.StatusMessage;
-                AppendIsoLog(p.StatusMessage);
-            }
-        });
-
-        try
-        {
-            await Task.Run(() => UsbIsoWriter.FlashIsoAsync(
-                drive,
-                isoPath,
-                mode,
-                _lastReport?.HealthyRanges,
-                progress,
-                _isoCts.Token));
-
-            AppendIsoLog("УСПЕХ: Загрузочная флешка полностью готова!");
-            RefreshDrives(preserveSelection: true);
-            MessageBox.Show("Загрузочная флешка успешно создана!", "Готово", MessageBoxButton.OK, MessageBoxImage.Information);
-        }
-        catch (OperationCanceledException)
-        {
-            IsoStatusTextBlock.Text = "Запись ISO отменена пользователем.";
-            AppendIsoLog("Запись отменена пользователем.");
-        }
-        catch (Exception ex)
-        {
-            IsoStatusTextBlock.Text = $"Ошибка: {ex.Message}";
-            AppendIsoLog($"ОШИБКА: {ex.Message}");
-            MessageBox.Show(ex.Message, "Ошибка записи ISO", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        finally
-        {
-            _isoCts?.Dispose();
-            _isoCts = null;
-            _isIsoBusy = false;
-            UpdateControlStates();
-        }
+        return true;
     }
-
-    private void CancelIsoWriteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isoCts is { IsCancellationRequested: false })
-        {
-            _isoCts.Cancel();
-            IsoStatusTextBlock.Text = "Отмена записи ISO...";
-            AppendIsoLog("Запрошена отмена записи...");
-            UpdateControlStates();
-        }
-    }
-
-    private void AppendIsoLog(string message)
-    {
-        IsoLogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {message}{Environment.NewLine}");
-        IsoLogBox.ScrollToEnd();
-    }
-
-    // ==================== SECTION 3: DOWNLOAD CENTER ====================
 
     private void InitializeDownloadCatalog()
     {
@@ -1283,6 +1142,11 @@ public partial class MainWindow : Window
     private async void DownloadCatalogItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: DownloadItemViewModel vm }) return;
+
+        if (!ConfirmBeforeIsoOrMctDownload(vm.Item))
+        {
+            return;
+        }
 
         if (vm.Item.IsForumMirrorLookup)
         {
@@ -1462,15 +1326,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void UseDownloadedIso_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: DownloadItemViewModel vm } && !string.IsNullOrWhiteSpace(vm.LocalFilePath))
-        {
-            IsoPathTextBox.Text = vm.LocalFilePath;
-            SwitchSection(1);
-        }
-    }
-
     private void OpenDownloadsFolderButton_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(_downloadsRoot);
@@ -1562,26 +1417,16 @@ public partial class MainWindow : Window
 
     private void UpdateControlStates()
     {
-        bool anyDiskBusy = _isBusy || _isIsoBusy;
         bool hasDrive = SelectedDrive is not null;
 
-        DriveComboBox.IsEnabled = !anyDiskBusy;
-        RefreshDrivesButton.IsEnabled = !anyDiskBusy;
-        ScanModeComboBox.IsEnabled = !anyDiskBusy;
-        ChunkSizeComboBox.IsEnabled = !anyDiskBusy;
-        StartScanButton.IsEnabled = !anyDiskBusy && hasDrive;
+        DriveComboBox.IsEnabled = !_isBusy;
+        RefreshDrivesButton.IsEnabled = !_isBusy;
+        ScanModeComboBox.IsEnabled = !_isBusy;
+        ChunkSizeComboBox.IsEnabled = !_isBusy;
+        StartScanButton.IsEnabled = !_isBusy && hasDrive;
         StopScanButton.IsEnabled = _isBusy && _scanCts is { IsCancellationRequested: false };
 
-        ApplyPartitionsButton.IsEnabled = !anyDiskBusy && hasDrive && _currentPlan is { Partitions.Count: > 0 };
-
-        bool hasIsoFile = !string.IsNullOrWhiteSpace(IsoPathTextBox?.Text) && File.Exists(IsoPathTextBox.Text.Trim());
-        if (WriteIsoButton is not null)
-        {
-            WriteIsoButton.IsEnabled = !anyDiskBusy && hasDrive && hasIsoFile;
-            CancelIsoWriteButton.IsEnabled = _isIsoBusy && _isoCts is { IsCancellationRequested: false };
-            BrowseIsoButton.IsEnabled = !_isIsoBusy;
-            IsoWriteModeComboBox.IsEnabled = !_isIsoBusy;
-        }
+        ApplyPartitionsButton.IsEnabled = !_isBusy && hasDrive && _currentPlan is { Partitions.Count: > 0 };
 
         if (CancelDownloadButton is not null)
         {
@@ -1669,11 +1514,6 @@ public partial class MainWindow : Window
                     ? "Открыть сайт ↗"
                     : "Открыть сайт Microsoft ↗";
 
-        public Visibility FlashButtonVisibility =>
-            Item.IsIsoImage && !string.IsNullOrWhiteSpace(LocalFilePath) && File.Exists(LocalFilePath)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-
         public string? LocalFilePath
         {
             get => _localFilePath;
@@ -1682,7 +1522,6 @@ public partial class MainWindow : Window
                 _localFilePath = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LocalFilePath)));
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActionButtonText)));
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FlashButtonVisibility)));
             }
         }
 

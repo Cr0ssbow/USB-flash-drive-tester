@@ -115,3 +115,4 @@ public static class WindowsDriveTemperatureReader
         return new DriveTemperatureReading(true, temp, warnC, critC, status);
     }
 }
+

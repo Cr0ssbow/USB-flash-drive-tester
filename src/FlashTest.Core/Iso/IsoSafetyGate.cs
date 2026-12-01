@@ -16,58 +16,64 @@ public sealed record IsoSafetyEvaluation(
     string Message);
 
 /// <summary>
-/// Checks whether the target USB drive was verified for bad sectors before flashing an OS ISO.
+/// Checks whether the target USB drive was verified via a full read/write scan
+/// before downloading or installing OS ISO images / Media Creation Tool.
 /// </summary>
 public static class IsoSafetyGate
 {
     private const double GiB = 1024.0 * 1024.0 * 1024.0;
 
     public static IsoSafetyEvaluation Evaluate(
-        PhysicalDriveInfo drive,
+        PhysicalDriveInfo? drive,
         ScanReport? lastReport,
         ScanMode? lastScanMode,
-        long isoSizeBytes)
+        long isoSizeBytes = 0)
     {
-        ArgumentNullException.ThrowIfNull(drive);
+        if (drive is null)
+        {
+            return new IsoSafetyEvaluation(
+                IsoGateAction.SuggestScanFirst,
+                "Рекомендуется сначала выбрать и полностью проверить флешку",
+                "Вы ещё не выбрали и не проверили USB-флешку через полную проверку. " +
+                "Перед установкой ISO или запуском Media Creation Tool лучше убедиться, что на флешке нет битых разделов.");
+        }
 
         if (lastReport is null || lastScanMode != ScanMode.FullReadWriteVerify || lastReport.WasCancelled)
         {
             return new IsoSafetyEvaluation(
                 IsoGateAction.SuggestScanFirst,
-                "Рекомендуется проверить флешку перед записью ISO",
-                $"Выбранный накопитель ({drive.Model}) ещё не прошёл полную проверку памяти на битые участки.\n\n" +
-                "Если на флешке есть битые сектора (например, после первых 6 ГБ), образ Windows или Linux повредится при записи или установка оборвётся с ошибкой.\n\n" +
-                "Рекомендуем сначала выполнить полную проверку во вкладке «Диагностика».");
+                "Рекомендуется проверить флешку перед установкой ISO / MCT",
+                $"Выбранная флешка ({drive.Model}) ещё не прошла «Полную проверку (Запись + Чтение)».\n\n" +
+                "Если на ней есть битые участки (например, после первых 6 ГБ), скачанный ISO или образ из Media Creation Tool повредится при записи.\n\n" +
+                "Рекомендуем сначала выполнить полную проверку во вкладке «Проверка и разделы».");
         }
 
         var advice = DriveHealthAdvisor.Analyze(lastReport);
         long firstHealthyBytes = lastReport.HealthyRanges.FirstOrDefault()?.LengthBytes ?? 0;
 
-        if (advice.RecommendStopUsing || lastReport.IsFakeWrapDetected || (lastReport.BadRanges.Count > 0 && firstHealthyBytes < isoSizeBytes))
+        if (advice.RecommendStopUsing || lastReport.IsFakeWrapDetected || (isoSizeBytes > 0 && lastReport.BadRanges.Count > 0 && firstHealthyBytes < isoSizeBytes))
         {
-            double isoGb = isoSizeBytes / GiB;
             double healthyStartGb = firstHealthyBytes / GiB;
             return new IsoSafetyEvaluation(
                 IsoGateAction.WarnBadDrive,
                 "Внимание: флешка имеет серьёзные повреждения!",
                 $"{advice.Title}\n\n" +
-                $"Размер образа: {isoGb:F2} ГБ, а первый непрерывный живой участок от начала флешки: {healthyStartGb:F2} ГБ.\n" +
-                $"{advice.Recommendation}\n\n" +
-                "Запись ISO-образа на такую флешку с высокой вероятностью приведёт к повреждению установщика!");
+                $"Первый непрерывный живой участок от начала флешки: {healthyStartGb:F2} ГБ. " +
+                $"{advice.Recommendation}");
         }
 
         if (lastReport.BadRanges.Count > 0)
         {
             return new IsoSafetyEvaluation(
                 IsoGateAction.WarnBadDrive,
-                "На флешке есть битые участки в конце диска",
-                $"Начало флешки живо ({firstHealthyBytes / GiB:F2} ГБ), чего хватает для образа ({isoSizeBytes / GiB:F2} ГБ), " +
-                "но в дальней области диска есть битые блоки. Используйте режим Windows UEFI (с разделом строго в живой зоне) или учтите риск.");
+                "На флешке обнаружены битые участки",
+                $"Начало флешки живо ({firstHealthyBytes / GiB:F2} ГБ), но дальше есть битые области ({lastReport.BadRanges.Count}). " +
+                "Перед записью ISO/MCT лучше сначала обрезать битые участки или взять полностью исправную флешку.");
         }
 
         return new IsoSafetyEvaluation(
             IsoGateAction.SafeToProceed,
-            "Флешка проверена и исправна",
-            "Память прошла полную проверку без ошибок — образ можно безопасно записывать.");
+            "Флешка прошла полную проверку и исправна",
+            "Битых участков не обнаружено — можно смело скачивать образ / MCT и записывать на эту флешку.");
     }
 }
