@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     private bool _isIsoBusy;
     private bool _isDownloading;
     private bool _isLightTheme;
+    private bool _isDrawerCollapsed;
 
     public MainWindow()
     {
@@ -117,6 +118,37 @@ public partial class MainWindow : Window
     private void TabIsoInstallButton_Click(object sender, RoutedEventArgs e) => SwitchSection(1);
     private void TabDownloadsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(2);
     private void GoToDiagnosticsButton_Click(object sender, RoutedEventArgs e) => SwitchSection(0);
+
+    private void ToggleDrawerButton_Click(object sender, RoutedEventArgs e)
+    {
+        _isDrawerCollapsed = !_isDrawerCollapsed;
+        var textVis = _isDrawerCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+        NavDrawerBorder.Width = _isDrawerCollapsed ? 76 : 244;
+        DrawerLogoBorder.Visibility = textVis;
+        DrawerBrandTextPanel.Visibility = textVis;
+        DrawerNavHeaderText.Visibility = textVis;
+        NavDiagnosticsLabel.Visibility = textVis;
+        NavIsoLabel.Visibility = textVis;
+        NavDownloadsLabel.Visibility = textVis;
+        TemperatureHelpBadge.Visibility = textVis;
+
+        var navAlign = _isDrawerCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+        TabDiagnosticsButton.HorizontalContentAlignment = navAlign;
+        TabIsoInstallButton.HorizontalContentAlignment = navAlign;
+        TabDownloadsButton.HorizontalContentAlignment = navAlign;
+        ToggleDrawerButton.HorizontalAlignment = _isDrawerCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+
+        ToggleDrawerButton.Content = _isDrawerCollapsed ? "☰" : "◀";
+        UpdateThemeButtonLabel();
+    }
+
+    private void UpdateThemeButtonLabel()
+    {
+        ThemeToggleButton.Content = _isDrawerCollapsed
+            ? (_isLightTheme ? "🌙" : "☀")
+            : (_isLightTheme ? "🌙 Тёмная тема" : "☀ Светлая тема");
+    }
 
     private void SwitchSection(int index)
     {
@@ -205,7 +237,7 @@ public partial class MainWindow : Window
             Resources["ActiveTabBgBrush"] = Freeze(Color.FromArgb(130, 56, 189, 248));
             Resources["ActiveTabBorderBrush"] = Freeze(Color.FromArgb(220, 2, 132, 199));
 
-            ThemeToggleButton.Content = "🌙 Тёмная тема";
+            UpdateThemeButtonLabel();
         }
         else
         {
@@ -254,7 +286,7 @@ public partial class MainWindow : Window
             Resources["ActiveTabBgBrush"] = Freeze(Color.FromArgb(117, 2, 132, 199));
             Resources["ActiveTabBorderBrush"] = Freeze(Color.FromArgb(153, 125, 211, 252));
 
-            ThemeToggleButton.Content = "☀ Светлая тема";
+            UpdateThemeButtonLabel();
         }
 
         ApplyDwmTheme(isLight);

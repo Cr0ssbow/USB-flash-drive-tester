@@ -208,11 +208,32 @@
             </Setter>
         </Style>
 
-        <!-- Glass Navigation Tab Button -->
+        <!-- Glass Navigation Drawer Item -->
         <Style TargetType="Button" x:Key="NavTabButton" BasedOn="{StaticResource SecondaryButton}">
-            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Padding" Value="12,10"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontSize" Value="13"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource SecondaryBtnHoverBgBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource ControlHoverBorderBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- Glass Danger Button -->
@@ -485,123 +506,183 @@
             </Ellipse>
         </Canvas>
 
-        <Grid Margin="16">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+        <Grid Margin="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <!-- Row 0: Brand Header + Navigation Tabs + Temperature + Theme Toggle -->
-            <Grid Grid.Row="0" Margin="2,0,2,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <Border Grid.Column="0" Width="40" Height="40" CornerRadius="11"
-                        Background="{DynamicResource GlassCardBackground}"
-                        BorderBrush="{DynamicResource GlassCardBorder}" BorderThickness="1"
-                        Margin="0,0,12,0" ClipToBounds="True">
-                    <Image x:Name="AppLogoImage" Source="pack://application:,,,/Assets/logo.png"
-                           Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                </Border>
-
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,22,0">
-                    <TextBlock Text="FlashTest" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    <TextBlock Text="Диагностика, ремонт и загрузка USB"
-                               FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}"/>
-                </StackPanel>
-
-                <!-- Section Navigation Tabs -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="TabDiagnosticsButton" Content="🔍 Проверка и разделы"
-                            Style="{StaticResource NavTabButton}"
-                            Background="{DynamicResource ActiveTabBgBrush}"
-                            BorderBrush="{DynamicResource ActiveTabBorderBrush}"
-                            Click="TabDiagnosticsButton_Click" Margin="0,0,8,0"/>
-                    <Button x:Name="TabIsoInstallButton" Content="💿 Установка ISO"
-                            Style="{StaticResource NavTabButton}"
-                            Click="TabIsoInstallButton_Click" Margin="0,0,8,0"/>
-                    <Button x:Name="TabDownloadsButton" Content="🌐 Центр загрузок"
-                            Style="{StaticResource NavTabButton}"
-                            Click="TabDownloadsButton_Click"/>
-                </StackPanel>
-
-                <!-- USB Temperature Indicator -->
-                <Border Grid.Column="3" Background="{DynamicResource GlassCardBackground}"
-                        BorderBrush="{DynamicResource GlassCardBorder}" BorderThickness="1"
-                        CornerRadius="10" Padding="10,6" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="TemperatureBadgeText" Text="🌡 Н/Д"
-                                   FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <Border Style="{StaticResource HelpBadgeStyle}">
-                            <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Border.ToolTip>
-                                <TextBlock TextWrapping="Wrap">
-                                    <Run Text="Температура накопителя" FontWeight="Bold" Foreground="#38BDF8"/>
-                                    <LineBreak/>
-                                    <Run Text="Показывается в реальном времени, если контроллер вашей флешки или USB-SSD имеет встроенный термодатчик (S.M.A.R.T. / NVMe / UASP)."/>
-                                    <LineBreak/>
-                                    <Run Text="Большинство обычных недорогих флешек аппаратно не передают температуру в Windows — тогда отображается «Н/Д (нет датчика)»."/>
-                                </TextBlock>
-                            </Border.ToolTip>
-                        </Border>
-                    </StackPanel>
-                </Border>
-
-                <Button x:Name="ThemeToggleButton" Grid.Column="4"
-                        Content="☀ Светлая тема"
-                        Style="{StaticResource SecondaryButton}"
-                        Click="ThemeToggleButton_Click"
-                        VerticalAlignment="Center"/>
-            </Grid>
-
-            <!-- Row 1: Shared Manual USB Drive Selection Bar -->
-            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
+            <!-- ==================== LEFT LIQUID GLASS NAVIGATION DRAWER ==================== -->
+            <Border x:Name="NavDrawerBorder" Grid.Column="0" Width="244" Style="{StaticResource CardStyle}" Padding="12">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                        <TextBlock Text="USB-накопитель (ручной выбор):" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                        <Border Style="{StaticResource HelpBadgeStyle}">
-                            <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <Border.ToolTip>
-                                <TextBlock TextWrapping="Wrap">
-                                    <Run Text="Безопасный ручной выбор" FontWeight="Bold" Foreground="#10B981"/>
-                                    <LineBreak/>
-                                    <Run Text="Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную."/>
-                                </TextBlock>
-                            </Border.ToolTip>
+                    <!-- Drawer Header: Logo + Brand + Collapse Toggle -->
+                    <Grid Grid.Row="0" Margin="0,0,0,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border x:Name="DrawerLogoBorder" Grid.Column="0" Width="38" Height="38" CornerRadius="10"
+                                Background="{DynamicResource GlassCardBackground}"
+                                BorderBrush="{DynamicResource GlassCardBorder}" BorderThickness="1"
+                                ClipToBounds="True">
+                            <Image x:Name="AppLogoImage" Source="pack://application:,,,/Assets/logo.png"
+                                   Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                         </Border>
+
+                        <StackPanel x:Name="DrawerBrandTextPanel" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0">
+                            <TextBlock Text="FlashTest" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                            <TextBlock Text="USB Диагностика и ISO" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                        </StackPanel>
+
+                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Content="◀" Width="28" Height="28" Padding="0"
+                                Style="{StaticResource SecondaryButton}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Свернуть / развернуть боковую панель"
+                                Click="ToggleDrawerButton_Click" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Drawer Section Label -->
+                    <TextBlock x:Name="DrawerNavHeaderText" Grid.Row="1" Text="РАЗДЕЛЫ" FontSize="10.5" FontWeight="Bold"
+                               Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,8"/>
+
+                    <!-- Vertical Drawer Items -->
+                    <StackPanel Grid.Row="2" Orientation="Vertical">
+                        <Button x:Name="TabDiagnosticsButton"
+                                Style="{StaticResource NavTabButton}"
+                                Background="{DynamicResource ActiveTabBgBrush}"
+                                BorderBrush="{DynamicResource ActiveTabBorderBrush}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Проверка скорости, реальной памяти, битых областей и нарезка живых разделов"
+                                Click="TabDiagnosticsButton_Click" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔍" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavDiagnosticsLabel" Text="Проверка и разделы" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="TabIsoInstallButton"
+                                Style="{StaticResource NavTabButton}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Запись загрузочных ISO-образов Windows и Linux на флешку с проверкой битых зон"
+                                Click="TabIsoInstallButton_Click" Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="💿" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavIsoLabel" Text="Установка ISO" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="TabDownloadsButton"
+                                Style="{StaticResource NavTabButton}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Скачать образы Windows 10/11/Server, Ubuntu 22.04/24.04/26.04, Rufus, Ventoy и Media Creation Tool"
+                                Click="TabDownloadsButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🌐" FontSize="15" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavDownloadsLabel" Text="Центр загрузок" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
 
-                    <ComboBox x:Name="DriveComboBox" Grid.Column="1" Height="34"
-                              VerticalContentAlignment="Center"
-                              DisplayMemberPath="DisplayName"
-                              SelectionChanged="DriveComboBox_SelectionChanged"
-                              Margin="0,0,10,0"/>
+                    <!-- Drawer Footer: Temperature & Theme Toggle -->
+                    <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                        <Border Background="{DynamicResource GlassInnerBackground}"
+                                BorderBrush="{DynamicResource GlassInnerBorder}"
+                                BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Температура накопителя (если контроллер флешки или USB-SSD передаёт данные термодатчика)">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="TemperatureBadgeText" Text="🌡 —"
+                                           FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                <Border x:Name="TemperatureHelpBadge" Grid.Column="1" Style="{StaticResource HelpBadgeStyle}">
+                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border.ToolTip>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="Температура накопителя" FontWeight="Bold" Foreground="#38BDF8"/>
+                                            <LineBreak/>
+                                            <Run Text="Показывается в реальном времени, если контроллер вашей флешки или USB-SSD имеет встроенный термодатчик (S.M.A.R.T. / NVMe / UASP)."/>
+                                            <LineBreak/>
+                                            <Run Text="Большинство обычных недорогих флешек аппаратно не передают температуру в Windows — тогда отображается «Н/Д (нет датчика)»."/>
+                                        </TextBlock>
+                                    </Border.ToolTip>
+                                </Border>
+                            </Grid>
+                        </Border>
 
-                    <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="Обновить список"
-                            Style="{StaticResource SecondaryButton}"
-                            Click="RefreshDrivesButton_Click" Margin="0,0,12,0"/>
-
-                    <TextBlock x:Name="DriveNoticeText" Grid.Column="3"
-                               Text="Выберите флешку вручную"
-                               VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                        <Button x:Name="ThemeToggleButton"
+                                Content="☀ Светлая тема"
+                                Style="{StaticResource SecondaryButton}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="Переключить тёмную и светлую Liquid Glass тему"
+                                Click="ThemeToggleButton_Click"/>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- ==================== SECTION 1: DIAGNOSTICS & PARTITIONS ==================== -->
-            <Grid x:Name="DiagnosticsSection" Grid.Row="2" Visibility="Visible">
+            <!-- ==================== RIGHT MAIN WORKSPACE ==================== -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Row 0: Shared Manual USB Drive Selection Bar -->
+                <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="USB-накопитель (ручной выбор):" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Border Style="{StaticResource HelpBadgeStyle}">
+                                <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border.ToolTip>
+                                    <TextBlock TextWrapping="Wrap">
+                                        <Run Text="Безопасный ручной выбор" FontWeight="Bold" Foreground="#10B981"/>
+                                        <LineBreak/>
+                                        <Run Text="Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную."/>
+                                    </TextBlock>
+                                </Border.ToolTip>
+                            </Border>
+                        </StackPanel>
+
+                        <ComboBox x:Name="DriveComboBox" Grid.Column="1" Height="34"
+                                  VerticalContentAlignment="Center"
+                                  DisplayMemberPath="DisplayName"
+                                  SelectionChanged="DriveComboBox_SelectionChanged"
+                                  Margin="0,0,10,0"/>
+
+                        <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="Обновить список"
+                                Style="{StaticResource SecondaryButton}"
+                                Click="RefreshDrivesButton_Click" Margin="0,0,12,0"/>
+
+                        <TextBlock x:Name="DriveNoticeText" Grid.Column="3"
+                                   Text="Выберите флешку вручную"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                    </Grid>
+                </Border>
+
+                <!-- Row 1: Active Section Content -->
+                <Grid Grid.Row="1">
+                    <!-- ==================== SECTION 1: DIAGNOSTICS & PARTITIONS ==================== -->
+                    <Grid x:Name="DiagnosticsSection" Visibility="Visible">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -966,7 +1047,7 @@
             </Grid>
 
             <!-- ==================== SECTION 2: ISO INSTALLER ==================== -->
-            <Grid x:Name="IsoInstallerSection" Grid.Row="2" Visibility="Collapsed">
+            <Grid x:Name="IsoInstallerSection" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -1110,7 +1191,7 @@
             </Grid>
 
             <!-- ==================== SECTION 3: DOWNLOAD CENTER ==================== -->
-            <Grid x:Name="DownloadCenterSection" Grid.Row="2" Visibility="Collapsed">
+            <Grid x:Name="DownloadCenterSection" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -1205,6 +1286,8 @@
                                 Click="CancelDownloadButton_Click" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
+                    </Grid>
+                </Grid>
             </Grid>
         </Grid>
     </Grid>
