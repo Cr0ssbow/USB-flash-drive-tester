@@ -76,6 +76,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeVectorIcons();
         _weatherEngine = new WeatherParticleEngine(WeatherEffectsCanvas);
         BlockMapItems.ItemsSource = _blockTiles;
         DownloadCatalogItems.ItemsSource = _visibleDownloads;
@@ -92,6 +93,22 @@ public partial class MainWindow : Window
         InitializeDownloadCatalog();
         RefreshDrives(preserveSelection: false);
         UpdateDownloadSafetyBanner();
+    }
+
+    private void InitializeVectorIcons()
+    {
+        ToggleDrawerIconPath.Data = ThemeVectorIcons.CollapseArrow;
+        DiagnosticsNavIconPath.Data = ThemeVectorIcons.Diagnostics;
+        DownloadsNavIconPath.Data = ThemeVectorIcons.Downloads;
+        ThemesNavIconPath.Data = ThemeVectorIcons.Palette;
+        TemperatureIconPath.Data = ThemeVectorIcons.Thermometer;
+        ThemesHeaderIconPath.Data = ThemeVectorIcons.Palette;
+        PolarityDarkIconPath.Data = ThemeVectorIcons.Moon;
+        PolarityLightIconPath.Data = ThemeVectorIcons.Sun;
+        FilterAllIconPath.Data = ThemeVectorIcons.GridAll;
+        FilterSeasonsIconPath.Data = ThemeVectorIcons.Leaf;
+        FilterCustomIconPath.Data = ThemeVectorIcons.Sparkles;
+        FilterBaseIconPath.Data = ThemeVectorIcons.Crystal;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -153,8 +170,9 @@ public partial class MainWindow : Window
             ToggleDrawerButton.Height = 40;
             ToggleDrawerButton.HorizontalAlignment = HorizontalAlignment.Stretch;
             ToggleDrawerButton.HorizontalContentAlignment = HorizontalAlignment.Center;
-            ToggleDrawerButton.Content = "☰";
-            TemperatureBadgeText.HorizontalAlignment = HorizontalAlignment.Center;
+            ToggleDrawerIconPath.Data = ThemeVectorIcons.MenuLines;
+            TemperatureBadgePanel.HorizontalAlignment = HorizontalAlignment.Center;
+            TemperatureIconBox.Margin = new Thickness(0, 0, 4, 0);
         }
         else
         {
@@ -164,8 +182,9 @@ public partial class MainWindow : Window
             ToggleDrawerButton.Height = 34;
             ToggleDrawerButton.HorizontalAlignment = HorizontalAlignment.Right;
             ToggleDrawerButton.HorizontalContentAlignment = HorizontalAlignment.Center;
-            ToggleDrawerButton.Content = "◀";
-            TemperatureBadgeText.HorizontalAlignment = HorizontalAlignment.Left;
+            ToggleDrawerIconPath.Data = ThemeVectorIcons.CollapseArrow;
+            TemperatureBadgePanel.HorizontalAlignment = HorizontalAlignment.Left;
+            TemperatureIconBox.Margin = new Thickness(0, 0, 6, 0);
         }
 
         UpdateThemeButtonLabel();
@@ -173,9 +192,9 @@ public partial class MainWindow : Window
 
     private void UpdateThemeButtonLabel()
     {
-        ThemeToggleButton.Content = _isDrawerCollapsed
-            ? (_isLightTheme ? "🌙" : "☀")
-            : (_isLightTheme ? "🌙 Тёмная тема" : "☀ Светлая тема");
+        ThemeToggleIconPath.Data = _isLightTheme ? ThemeVectorIcons.Moon : ThemeVectorIcons.Sun;
+        ThemeToggleLabel.Visibility = _isDrawerCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        ThemeToggleLabel.Text = _isLightTheme ? "Тёмная тема" : "Светлая тема";
     }
 
     private void SwitchSection(int index)
@@ -408,6 +427,7 @@ public partial class MainWindow : Window
                 Name: theme.Name,
                 Category: theme.Category,
                 WeatherLabel: theme.WeatherLabel,
+                WeatherIcon: ThemeVectorIcons.GetWeatherIcon(theme.WeatherEffect),
                 Description: theme.Description,
                 IsSelected: isSelected,
                 CardBackgroundBrush: bgBrush,
@@ -596,33 +616,37 @@ public partial class MainWindow : Window
     {
         if (SelectedDrive is not { } drive)
         {
-            TemperatureBadgeText.Text = "🌡 —";
+            TemperatureBadgeText.Text = "—";
             TemperatureBadgeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
+            TemperatureIconPath.SetResourceReference(Shape.StrokeProperty, "SecondaryTextBrush");
             return;
         }
 
         try
         {
             var reading = WindowsDriveTemperatureReader.Read(drive);
-            TemperatureBadgeText.Text = $"🌡 {reading.DisplayText}";
+            TemperatureBadgeText.Text = reading.DisplayText;
             if (reading.IsSupported && reading.Celsius is int c)
             {
-                if (reading.CriticalCelsius.HasValue && c >= reading.CriticalCelsius.Value)
-                    TemperatureBadgeText.Foreground = BadBrush;
-                else if (reading.WarningCelsius.HasValue && c >= reading.WarningCelsius.Value)
-                    TemperatureBadgeText.Foreground = FakeWrapBrush;
-                else
-                    TemperatureBadgeText.Foreground = HealthyBrush;
+                var statusBrush = reading.CriticalCelsius.HasValue && c >= reading.CriticalCelsius.Value
+                    ? BadBrush
+                    : reading.WarningCelsius.HasValue && c >= reading.WarningCelsius.Value
+                        ? FakeWrapBrush
+                        : HealthyBrush;
+                TemperatureBadgeText.Foreground = statusBrush;
+                TemperatureIconPath.Stroke = statusBrush;
             }
             else
             {
                 TemperatureBadgeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
+                TemperatureIconPath.SetResourceReference(Shape.StrokeProperty, "SecondaryTextBrush");
             }
         }
         catch
         {
-            TemperatureBadgeText.Text = "🌡 Н/Д";
+            TemperatureBadgeText.Text = "Н/Д";
             TemperatureBadgeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
+            TemperatureIconPath.SetResourceReference(Shape.StrokeProperty, "SecondaryTextBrush");
         }
     }
 
@@ -1666,6 +1690,7 @@ public partial class MainWindow : Window
         string Name,
         string Category,
         string WeatherLabel,
+        Geometry WeatherIcon,
         string Description,
         bool IsSelected,
         Brush CardBackgroundBrush,
@@ -1676,7 +1701,7 @@ public partial class MainWindow : Window
     {
         public Thickness CardBorderThickness => IsSelected ? new Thickness(2) : new Thickness(1);
         public Visibility ActiveBadgeVisibility => IsSelected ? Visibility.Visible : Visibility.Collapsed;
-        public string ActionText => IsSelected ? "✓ Текущая тема" : "Применить тему";
+        public string ActionText => IsSelected ? "Текущая тема" : "Применить тему";
         public bool CanApply => !IsSelected;
     }
 }

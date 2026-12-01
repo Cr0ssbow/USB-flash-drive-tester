@@ -77,6 +77,16 @@
             <Setter Property="Effect" Value="{StaticResource GlassShadow}"/>
         </Style>
 
+        <!-- Crisp 24x24 Liquid Glass Vector Icon Path -->
+        <Style TargetType="Path" x:Key="NavVectorIconStyle">
+            <Setter Property="Stroke" Value="{DynamicResource PrimaryTextBrush}"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="Fill" Value="Transparent"/>
+        </Style>
+
         <!-- Instant (?) Help Badge -->
         <Style TargetType="Border" x:Key="HelpBadgeStyle">
             <Setter Property="Width" Value="20"/>
@@ -553,11 +563,17 @@
                             <TextBlock Text="USB Диагностика и ISO" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
                         </StackPanel>
 
-                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Content="◀" Width="34" Height="34" Padding="0"
+                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Width="34" Height="34" Padding="0"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
                                 ToolTip="Свернуть / развернуть боковую панель"
-                                Click="ToggleDrawerButton_Click" VerticalAlignment="Center"/>
+                                Click="ToggleDrawerButton_Click" VerticalAlignment="Center">
+                            <Viewbox Width="15" Height="15">
+                                <Canvas Width="24" Height="24">
+                                    <Path x:Name="ToggleDrawerIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
                     </Grid>
 
                     <!-- Drawer Section Label -->
@@ -574,7 +590,11 @@
                                 ToolTip="Проверка скорости, реальной памяти, битых областей и нарезка живых разделов"
                                 Click="TabDiagnosticsButton_Click" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🔍" FontSize="15" VerticalAlignment="Center"/>
+                                <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="DiagnosticsNavIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                    </Canvas>
+                                </Viewbox>
                                 <TextBlock x:Name="NavDiagnosticsLabel" Text="Проверка и разделы" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
@@ -585,7 +605,11 @@
                                 ToolTip="Скачать образы Windows 10/11/Server, сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy"
                                 Click="TabDownloadsButton_Click" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🌐" FontSize="15" VerticalAlignment="Center"/>
+                                <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="DownloadsNavIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                    </Canvas>
+                                </Viewbox>
                                 <TextBlock x:Name="NavDownloadsLabel" Text="Центр загрузок" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
@@ -596,7 +620,11 @@
                                 ToolTip="Темы Liquid Glass: базовая тема, времена года с живой погодой, авторские темы и выбор светлого/тёмного режима"
                                 Click="TabThemesButton_Click">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🎨" FontSize="15" VerticalAlignment="Center"/>
+                                <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="ThemesNavIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                    </Canvas>
+                                </Viewbox>
                                 <TextBlock x:Name="NavThemesLabel" Text="Темы" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
@@ -614,8 +642,15 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="TemperatureBadgeText" Text="🌡 —"
-                                           FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                <StackPanel x:Name="TemperatureBadgePanel" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox x:Name="TemperatureIconBox" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="TemperatureIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock x:Name="TemperatureBadgeText" Text="—"
+                                               FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center"/>
+                                </StackPanel>
                                 <Border x:Name="TemperatureHelpBadge" Grid.Column="1" Style="{StaticResource HelpBadgeStyle}">
                                     <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Border.ToolTip>
@@ -632,11 +667,19 @@
                         </Border>
 
                         <Button x:Name="ThemeToggleButton" Height="40"
-                                Content="☀ Светлая тема"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
                                 ToolTip="Переключить тёмную и светлую Liquid Glass тему"
-                                Click="ThemeToggleButton_Click"/>
+                                Click="ThemeToggleButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="15" Height="15" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="ThemeToggleIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock x:Name="ThemeToggleLabel" Text="Светлая тема" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -1189,8 +1232,13 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="🎨 Темы оформления и живая погода" FontSize="17" FontWeight="Bold"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="19" Height="19" VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="ThemesHeaderIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Темы оформления и живая погода" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
                                     <Border Style="{StaticResource HelpBadgeStyle}" Margin="8,0,0,0"
                                             ToolTip="Выберите стиль Liquid Glass: классическую тему FlashTest, одно из 4 времён года с живой анимацией погоды или авторскую палитру. Для ЛЮБОЙ темы можно отдельно включить светлую или тёмную версию.">
                                         <TextBlock Text="?" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource SecondaryTextBrush}"
@@ -1208,14 +1256,32 @@
                                         BorderBrush="{DynamicResource GlassInnerBorder}"
                                         BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,14,0">
                                     <StackPanel Orientation="Horizontal">
-                                        <Button x:Name="PolarityDarkButton" Content="🌙 Тёмная версия"
+                                        <Button x:Name="PolarityDarkButton"
                                                 Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
                                                 Background="{DynamicResource ActiveTabBgBrush}"
                                                 BorderBrush="{DynamicResource ActiveTabBorderBrush}"
-                                                Click="PolarityDarkButton_Click" Margin="0,0,4,0"/>
-                                        <Button x:Name="PolarityLightButton" Content="☀ Светлая версия"
+                                                Click="PolarityDarkButton_Click" Margin="0,0,4,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path x:Name="PolarityDarkIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <TextBlock Text="Тёмная версия" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="PolarityLightButton"
                                                 Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
-                                                Click="PolarityLightButton_Click"/>
+                                                Click="PolarityLightButton_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                    <Canvas Width="24" Height="24">
+                                                        <Path x:Name="PolarityLightIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                                    </Canvas>
+                                                </Viewbox>
+                                                <TextBlock Text="Светлая версия" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
                                     </StackPanel>
                                 </Border>
 
@@ -1233,14 +1299,50 @@
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Категория:" Foreground="{DynamicResource SecondaryTextBrush}"
                                        FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <Button x:Name="ThemeFilterAllButton" Content="Все темы (10)" Style="{StaticResource SecondaryButton}"
-                                    Click="ThemeFilterButton_Click" Tag="All" Margin="0,0,8,0"/>
-                            <Button x:Name="ThemeFilterSeasonsButton" Content="🍂 Времена года (4)" Style="{StaticResource SecondaryButton}"
-                                    Click="ThemeFilterButton_Click" Tag="Времена года" Margin="0,0,8,0"/>
-                            <Button x:Name="ThemeFilterCustomButton" Content="✨ Авторские (5)" Style="{StaticResource SecondaryButton}"
-                                    Click="ThemeFilterButton_Click" Tag="Авторские" Margin="0,0,8,0"/>
-                            <Button x:Name="ThemeFilterBaseButton" Content="💎 Базовая (1)" Style="{StaticResource SecondaryButton}"
-                                    Click="ThemeFilterButton_Click" Tag="Базовая"/>
+                            <Button x:Name="ThemeFilterAllButton" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="All" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="FilterAllIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Все темы (10)" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ThemeFilterSeasonsButton" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="Времена года" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="FilterSeasonsIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Времена года (4)" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ThemeFilterCustomButton" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="Авторские" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="FilterCustomIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Авторские (5)" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ThemeFilterBaseButton" Style="{StaticResource SecondaryButton}"
+                                    Click="ThemeFilterButton_Click" Tag="Базовая">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,6,0">
+                                        <Canvas Width="24" Height="24">
+                                            <Path x:Name="FilterBaseIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="Базовая (1)" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Border>
 
@@ -1285,7 +1387,20 @@
                                                     <Border Grid.Column="2" Background="{DynamicResource ControlBgBrush}"
                                                             BorderBrush="{DynamicResource GlassInnerBorder}"
                                                             BorderThickness="1" CornerRadius="8" Padding="8,3">
-                                                        <TextBlock Text="{Binding WeatherLabel}" FontSize="11" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold"/>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Viewbox Width="13" Height="13" VerticalAlignment="Center" Margin="0,0,5,0">
+                                                                <Canvas Width="24" Height="24">
+                                                                    <Path Data="{Binding WeatherIcon}"
+                                                                          Stroke="{DynamicResource PrimaryTextBrush}"
+                                                                          StrokeThickness="2"
+                                                                          StrokeStartLineCap="Round"
+                                                                          StrokeEndLineCap="Round"
+                                                                          StrokeLineJoin="Round"
+                                                                          Fill="Transparent"/>
+                                                                </Canvas>
+                                                            </Viewbox>
+                                                            <TextBlock Text="{Binding WeatherLabel}" FontSize="11" Foreground="{DynamicResource PrimaryTextBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        </StackPanel>
                                                     </Border>
                                                 </Grid>
 
@@ -1301,7 +1416,7 @@
                                                             Background="{DynamicResource ActiveTabBgBrush}"
                                                             BorderBrush="{DynamicResource ActiveTabBorderBrush}"
                                                             BorderThickness="1" CornerRadius="8" Padding="8,3">
-                                                        <TextBlock Text="✓ Активна" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                        <TextBlock Text="Активна" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                                                     </Border>
                                                 </Grid>
 
