@@ -1,0 +1,121 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <sys:String x:Key="S_WindowTitle">FlashTest — Диагностика, ремонт и запись USB-флешек</sys:String>
+    <sys:String x:Key="S_BrandSubtitle">USB Диагностика и ISO</sys:String>
+    <sys:String x:Key="S_DrawerToggleTip">Свернуть / развернуть боковую панель</sys:String>
+    <sys:String x:Key="S_DrawerNavHeader">РАЗДЕЛЫ</sys:String>
+
+    <sys:String x:Key="S_NavDiagnostics">Проверка и разделы</sys:String>
+    <sys:String x:Key="S_NavDiagnosticsTip">Проверка скорости, реальной памяти, битых областей и нарезка живых разделов</sys:String>
+    <sys:String x:Key="S_NavDownloads">Центр загрузок</sys:String>
+    <sys:String x:Key="S_NavDownloadsTip">Скачать образы Windows 10/11 (Microsoft и @WinISO_bot), сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy</sys:String>
+    <sys:String x:Key="S_NavThemes">Темы</sys:String>
+    <sys:String x:Key="S_NavThemesTip">Темы Liquid Glass: базовая, времена года с живой погодой, камин, аквариум, бонсай, выбор языка и светлой/тёмной версии</sys:String>
+
+    <sys:String x:Key="S_TempTooltip">Температура накопителя (если контроллер флешки или USB-SSD передаёт данные термодатчика)</sys:String>
+    <sys:String x:Key="S_TempHelpTitle">Температура накопителя</sys:String>
+    <sys:String x:Key="S_TempHelpBody1">Показывается в реальном времени, если контроллер вашей флешки или USB-SSD имеет встроенный термодатчик (S.M.A.R.T. / NVMe / UASP).</sys:String>
+    <sys:String x:Key="S_TempHelpBody2">Большинство обычных недорогих флешек аппаратно не передают температуру в Windows — тогда отображается «Н/Д (нет датчика)».</sys:String>
+    <sys:String x:Key="S_ThemeToggleTip">Переключить тёмную и светлую Liquid Glass тему</sys:String>
+    <sys:String x:Key="S_LanguageToggleTip">Сменить язык интерфейса (Авто / Русский / English)</sys:String>
+
+    <sys:String x:Key="S_DriveLabel">USB-накопитель (ручной выбор):</sys:String>
+    <sys:String x:Key="S_DriveHelpTitle">Безопасный ручной выбор</sys:String>
+    <sys:String x:Key="S_DriveHelpBody">Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную.</sys:String>
+    <sys:String x:Key="S_RefreshListBtn">Обновить список</sys:String>
+    <sys:String x:Key="S_DriveNoticeDefault">Выберите флешку вручную</sys:String>
+
+    <sys:String x:Key="S_ModeLabel">Режим:</sys:String>
+    <sys:String x:Key="S_ModeFull">Полная проверка (Запись + Чтение) — стирает данные!</sys:String>
+    <sys:String x:Key="S_ModeReadOnly">Только чтение и скорость (безопасно для файлов)</sys:String>
+    <sys:String x:Key="S_ModeHelpTitle">Отличие режимов проверки:</sys:String>
+    <sys:String x:Key="S_ModeHelp1Title">1. Полная проверка (Запись + Чтение): </sys:String>
+    <sys:String x:Key="S_ModeHelp1Body">записывает уникальные проверочные метки в каждый блок, затем считывает их обратно. Измеряет скорость записи и чтения, находит все битые участки (запись/чтение/данные) и ловит поддельные флешки с перезаписью по кругу. Стирает все файлы на флешке!</sys:String>
+    <sys:String x:Key="S_ModeHelp2Title">2. Только чтение и скорость: </sys:String>
+    <sys:String x:Key="S_ModeHelp2Body">открывает диск строго на чтение — ваши файлы не трогает. Измеряет скорость чтения и находит нечитаемые блоки, но не может проверить ошибки записи и поддельный объём.</sys:String>
+
+    <sys:String x:Key="S_BlockLabel">Блок:</sys:String>
+    <sys:String x:Key="S_Block4">4 МБ</sys:String>
+    <sys:String x:Key="S_Block16">16 МБ</sys:String>
+    <sys:String x:Key="S_Block64">64 МБ</sys:String>
+    <sys:String x:Key="S_BlockHelpTitle">На что влияет размер блока:</sys:String>
+    <sys:String x:Key="S_Block4Title">• 4 МБ — </sys:String>
+    <sys:String x:Key="S_Block4Body">максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше.</sys:String>
+    <sys:String x:Key="S_Block16Title">• 16 МБ (рекомендуется) — </sys:String>
+    <sys:String x:Key="S_Block16Body">оптимальный баланс между скоростью и точностью.</sys:String>
+    <sys:String x:Key="S_Block64Title">• 64 МБ — </sys:String>
+    <sys:String x:Key="S_Block64Body">быстрее на крупных флешках, но границы битых зон округляются с шагом 64 МБ.</sys:String>
+
+    <sys:String x:Key="S_StartScanBtn">Начать диагностику</sys:String>
+    <sys:String x:Key="S_StopScanBtn">Остановить</sys:String>
+    <sys:String x:Key="S_StatusWaitingDisk">Ожидание выбора диска...</sys:String>
+
+    <sys:String x:Key="S_KpiCapacity">Реальная память / Заявлено</sys:String>
+    <sys:String x:Key="S_KpiWriteSpeed">Скорость записи (средн. / пик)</sys:String>
+    <sys:String x:Key="S_KpiReadSpeed">Скорость чтения (средн. / пик)</sys:String>
+    <sys:String x:Key="S_KpiVerdict">Диагноз накопителя</sys:String>
+    <sys:String x:Key="S_VerdictNotChecked">Не проверено</sys:String>
+
+    <sys:String x:Key="S_BlockMapTitle">Карта блоков памяти (от 0 ГБ до конца)</sys:String>
+    <sys:String x:Key="S_LegendWritten">Записано</sys:String>
+    <sys:String x:Key="S_LegendHealthy">Живой</sys:String>
+    <sys:String x:Key="S_LegendBad">Битый</sys:String>
+    <sys:String x:Key="S_LegendFake">Поддельный объём</sys:String>
+
+    <sys:String x:Key="S_SpeedChartTitle">График скорости по объёму (МБ/с)</sys:String>
+    <sys:String x:Key="S_ChartWrite">■ Запись</sys:String>
+    <sys:String x:Key="S_ChartRead">■ Чтение</sys:String>
+
+    <sys:String x:Key="S_RangesTitle">Карта разделов (с какого по какой ГБ живые и битые)</sys:String>
+    <sys:String x:Key="S_ColFromGb">От (ГБ)</sys:String>
+    <sys:String x:Key="S_ColToGb">До (ГБ)</sys:String>
+    <sys:String x:Key="S_ColSize">Объём</sys:String>
+    <sys:String x:Key="S_ColState">Состояние</sys:String>
+    <sys:String x:Key="S_ColDetails">Детали</sys:String>
+    <sys:String x:Key="S_LogTitle">Журнал диагностики (события в реальном времени)</sys:String>
+
+    <sys:String x:Key="S_PartitionTitle">4. Сборка живых участков в разделы:</sys:String>
+    <sys:String x:Key="S_PartitionHelpTitle">Отрезание битых участков</sys:String>
+    <sys:String x:Key="S_PartitionHelp1">• «Один самый большой живой раздел» — превращает флешку в один обычный диск, используя лучший исправный участок.</sys:String>
+    <sys:String x:Key="S_PartitionHelp2">• «Все живые разделы» — если битая область посередине, создаёт несколько отдельных рабочих дисков вокруг дыры.</sys:String>
+    <sys:String x:Key="S_PartitionHelp3">• GPT (до 128 разделов) рекомендуется для Windows 10/11; exFAT подходит для файлов больше 4 ГБ.</sys:String>
+    <sys:String x:Key="S_RadioSingle">Один самый большой живой раздел</sys:String>
+    <sys:String x:Key="S_RadioAll">Все живые разделы (отдельными томами)</sys:String>
+    <sys:String x:Key="S_TableLabel">Таблица:</sys:String>
+    <sys:String x:Key="S_FsLabel">ФС:</sys:String>
+    <sys:String x:Key="S_PreviewPartitionsTitle">Предпросмотр создаваемых разделов:</sys:String>
+    <sys:String x:Key="S_ColLabel">Метка</sys:String>
+    <sys:String x:Key="S_ColStartGb">Начало (ГБ)</sys:String>
+    <sys:String x:Key="S_ColEndGb">Конец (ГБ)</sys:String>
+    <sys:String x:Key="S_ColSizeGb">Размер (ГБ)</sys:String>
+    <sys:String x:Key="S_ColFs">ФС</sys:String>
+    <sys:String x:Key="S_ApplyPartitionsBtn">Создать разделы&#x0a;и отформатировать</sys:String>
+
+    <sys:String x:Key="S_SafetyBannerTitleDefault">Перед установкой ISO / Media Creation Tool проверьте флешку полностью</sys:String>
+    <sys:String x:Key="S_SafetyBannerBodyDefault">Если флешка ещё не прошла полную проверку, образ или установщик Windows может записаться на битые участки.</sys:String>
+    <sys:String x:Key="S_GoToCheckBtn">Проверить флешку →</sys:String>
+    <sys:String x:Key="S_CategoryLabel">Категория:</sys:String>
+    <sys:String x:Key="S_FilterAll">Все</sys:String>
+    <sys:String x:Key="S_FilterOvgorskiy">Сборки OVGorskiy</sys:String>
+    <sys:String x:Key="S_RefreshOvgBtn">🔄 Обновить ovgorskiy.ru</sys:String>
+    <sys:String x:Key="S_OpenDownloadsBtn">Папка загрузок</sys:String>
+    <sys:String x:Key="S_DownloadStatusDefault">Выберите образ или утилиту выше для загрузки.</sys:String>
+    <sys:String x:Key="S_CancelDownloadBtn">Отменить загрузку</sys:String>
+
+    <sys:String x:Key="S_ThemesTitle">Темы оформления и живая погода</sys:String>
+    <sys:String x:Key="S_ThemesHelpTip">Выберите стиль Liquid Glass: классическую тему FlashTest, времена года с живой погодой, камин, аквариум или бонсай. Для любой темы отдельно переключается светлая/тёмная версия, а все настройки автоматически сохраняются.</sys:String>
+    <sys:String x:Key="S_PolarityDarkBtn">Тёмная версия</sys:String>
+    <sys:String x:Key="S_PolarityLightBtn">Светлая версия</sys:String>
+    <sys:String x:Key="S_WeatherAnimLabel">Анимация погоды и сфер</sys:String>
+    <sys:String x:Key="S_LanguageLabel">Язык:</sys:String>
+    <sys:String x:Key="S_LangAuto">Авто (система)</sys:String>
+    <sys:String x:Key="S_LangRu">Русский</sys:String>
+    <sys:String x:Key="S_LangEn">English</sys:String>
+    <sys:String x:Key="S_ThemeFilterAll">Все темы (13)</sys:String>
+    <sys:String x:Key="S_ThemeFilterSeasons">Времена года (4)</sys:String>
+    <sys:String x:Key="S_ThemeFilterCustom">Авторские (8)</sys:String>
+    <sys:String x:Key="S_ThemeFilterBase">Базовая (1)</sys:String>
+    <sys:String x:Key="S_ThemeActiveBadge">Активна</sys:String>
+</ResourceDictionary>

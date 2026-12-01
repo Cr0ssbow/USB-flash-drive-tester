@@ -13,8 +13,10 @@ using System.Windows.Threading;
 using FlashTest.Core.Diagnostics;
 using FlashTest.Core.Downloads;
 using FlashTest.Core.Iso;
+using FlashTest.Core.Localization;
 using FlashTest.Core.Models;
 using FlashTest.Core.Partitioning;
+using FlashTest.Core.Settings;
 using FlashTest.Core.Themes;
 using FlashTest.Core.Windows;
 
@@ -60,6 +62,10 @@ public partial class MainWindow : Window
     private readonly WeatherParticleEngine _weatherEngine;
     private string _currentThemeId = ThemeCatalog.DefaultThemeId;
     private string _currentThemeFilter = "All";
+    private string _languagePreference = CoreLocalization.AutoLanguage;
+    private bool _isEnglish;
+    private bool _isInitializing = true;
+    private bool _suppressLanguageComboEvent;
 
     private CancellationTokenSource? _scanCts;
     private CancellationTokenSource? _downloadCts;
@@ -72,6 +78,8 @@ public partial class MainWindow : Window
     private bool _isLightTheme;
     private bool _isDrawerCollapsed;
     private bool _ovgorskiyLoaded;
+
+    private static string T(string ru, string en) => CoreLocalization.T(ru, en);
 
     public MainWindow()
     {
@@ -88,11 +96,18 @@ public partial class MainWindow : Window
         _ambientTimer.Start();
         _tempTimer.Start();
 
-        ApplyTheme(_isLightTheme);
+        var settings = AppSettingsStore.Load();
+        _currentThemeId = settings.ThemeId;
+        _isLightTheme = settings.IsLightTheme;
+        _languagePreference = settings.LanguagePreference;
+        WeatherAnimationCheckBox.IsChecked = settings.WeatherAnimationEnabled;
+
+        ApplyLanguage(_languagePreference, saveSettings: false);
+        ApplyTheme(_isLightTheme, saveSettings: false);
         HighlightActiveThemeFilterButton("All");
-        InitializeDownloadCatalog();
         RefreshDrives(preserveSelection: false);
         UpdateDownloadSafetyBanner();
+        _isInitializing = false;
     }
 
     private void InitializeVectorIcons()
@@ -102,6 +117,7 @@ public partial class MainWindow : Window
         DownloadsNavIconPath.Data = ThemeVectorIcons.Downloads;
         ThemesNavIconPath.Data = ThemeVectorIcons.Palette;
         TemperatureIconPath.Data = ThemeVectorIcons.Thermometer;
+        LanguageToggleIconPath.Data = ThemeVectorIcons.Translate;
         ThemesHeaderIconPath.Data = ThemeVectorIcons.Palette;
         PolarityDarkIconPath.Data = ThemeVectorIcons.Moon;
         PolarityLightIconPath.Data = ThemeVectorIcons.Sun;
@@ -109,6 +125,12 @@ public partial class MainWindow : Window
         FilterSeasonsIconPath.Data = ThemeVectorIcons.Leaf;
         FilterCustomIconPath.Data = ThemeVectorIcons.Sparkles;
         FilterBaseIconPath.Data = ThemeVectorIcons.Crystal;
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        SaveUserSettings();
+        base.OnClosing(e);
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -155,6 +177,7 @@ public partial class MainWindow : Window
         NavDiagnosticsLabel.Visibility = textVis;
         NavDownloadsLabel.Visibility = textVis;
         NavThemesLabel.Visibility = textVis;
+        LanguageDrawerLabel.Visibility = textVis;
         TemperatureHelpBadge.Visibility = textVis;
 
         var navAlign = _isDrawerCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
@@ -194,7 +217,10 @@ public partial class MainWindow : Window
     {
         ThemeToggleIconPath.Data = _isLightTheme ? ThemeVectorIcons.Moon : ThemeVectorIcons.Sun;
         ThemeToggleLabel.Visibility = _isDrawerCollapsed ? Visibility.Collapsed : Visibility.Visible;
-        ThemeToggleLabel.Text = _isLightTheme ? "Тёмная тема" : "Светлая тема";
+        ThemeToggleLabel.Text = _isLightTheme
+            ? T("Тёмная тема", "Dark Theme")
+            : T("Светлая тема", "Light Theme");
+        LanguageDrawerLabel.Visibility = _isDrawerCollapsed ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void SwitchSection(int index)
@@ -231,7 +257,155 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==================== THEME, WEATHER & AMBIENT ORBS ====================
+    // ==================== THEME, WEATHER, LANGUAGE & SETTINGS ====================
+
+    private void SaveUserSettings()
+    {
+        if (_isInitializing) return;
+
+        var settings = new AppSettings(
+            ThemeId: _currentThemeId,
+            IsLightTheme: _isLightTheme,
+            WeatherAnimationEnabled: WeatherAnimationCheckBox.IsChecked != false,
+            LanguagePreference: _languagePreference);
+        AppSettingsStore.Save(settings);
+    }
+
+    private void LanguageToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        string next = _languagePreference switch
+        {
+            CoreLocalization.AutoLanguage => CoreLocalization.RussianLanguage,
+            CoreLocalization.RussianLanguage => CoreLocalization.EnglishLanguage,
+            _ => CoreLocalization.AutoLanguage
+        };
+        ApplyLanguage(next);
+    }
+
+    private void LanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLanguageComboEvent) return;
+        if (LanguageComboBox.SelectedItem is ComboBoxItem item && item.Tag is string lang)
+        {
+            ApplyLanguage(lang);
+        }
+    }
+
+    private void ApplyLanguage(string languagePreference, bool saveSettings = true)
+    {
+        _languagePreference = languagePreference is CoreLocalization.RussianLanguage or CoreLocalization.EnglishLanguage
+            ? languagePreference
+            : CoreLocalization.AutoLanguage;
+
+        string effective = CoreLocalization.ResolveEffectiveLanguage(_languagePreference);
+        _isEnglish = effective == CoreLocalization.EnglishLanguage;
+        CoreLocalization.IsEnglish = _isEnglish;
+
+        string dictPath = _isEnglish ? "Resources/Lang.en.xaml" : "Resources/Lang.ru.xaml";
+        var dict = new ResourceDictionary { Source = new Uri(dictPath, UriKind.Relative) };
+        if (Resources.MergedDictionaries.Count > 0)
+        {
+            Resources.MergedDictionaries[0] = dict;
+        }
+        else
+        {
+            Resources.MergedDictionaries.Insert(0, dict);
+        }
+
+        RefreshLocalizedNonVisualStrings();
+        UpdateLanguageControls();
+        UpdateThemeSummaryLabel();
+        UpdateThemeButtonLabel();
+        RefreshThemeCards();
+
+        InitializeDownloadCatalog();
+        _ovgorskiyLoaded = false;
+
+        if (!_isInitializing)
+        {
+            RefreshDrives(preserveSelection: true);
+            UpdateDownloadSafetyBanner();
+            RedrawSpeedChart();
+            if (!_isBusy && _lastReport is null)
+            {
+                WriteSpeedText.Text = T("— МБ/с", "— MB/s");
+                ReadSpeedText.Text = T("— МБ/с", "— MB/s");
+                CurrentSpeedBadge.Text = T("0.0 МБ/с", "0.0 MB/s");
+            }
+        }
+
+        if (saveSettings)
+        {
+            SaveUserSettings();
+        }
+    }
+
+    private void UpdateLanguageControls()
+    {
+        string resolvedCode = _isEnglish ? "EN" : "RU";
+        LanguageDrawerLabel.Text = _languagePreference switch
+        {
+            CoreLocalization.RussianLanguage => "Русский (RU)",
+            CoreLocalization.EnglishLanguage => "English (EN)",
+            _ => _isEnglish ? $"Auto ({resolvedCode})" : $"Авто ({resolvedCode})"
+        };
+
+        _suppressLanguageComboEvent = true;
+        try
+        {
+            foreach (var item in LanguageComboBox.Items.OfType<ComboBoxItem>())
+            {
+                if (string.Equals(item.Tag as string, _languagePreference, StringComparison.OrdinalIgnoreCase))
+                {
+                    LanguageComboBox.SelectedItem = item;
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            _suppressLanguageComboEvent = false;
+        }
+    }
+
+    private void RefreshLocalizedNonVisualStrings()
+    {
+        ColFromGb.Header = FindResource("S_ColFromGb");
+        ColToGb.Header = FindResource("S_ColToGb");
+        ColSize.Header = FindResource("S_ColSize");
+        ColState.Header = FindResource("S_ColState");
+        ColDetails.Header = FindResource("S_ColDetails");
+
+        ColLabel.Header = FindResource("S_ColLabel");
+        ColStartGb.Header = FindResource("S_ColStartGb");
+        ColEndGb.Header = FindResource("S_ColEndGb");
+        ColSizeGb.Header = FindResource("S_ColSizeGb");
+        ColFs.Header = FindResource("S_ColFs");
+
+        RunTempTitle.Text = (string)FindResource("S_TempHelpTitle");
+        RunTempBody1.Text = (string)FindResource("S_TempHelpBody1");
+        RunTempBody2.Text = (string)FindResource("S_TempHelpBody2");
+
+        RunDriveHelpTitle.Text = (string)FindResource("S_DriveHelpTitle");
+        RunDriveHelpBody.Text = (string)FindResource("S_DriveHelpBody");
+
+        RunModeHelp1Title.Text = (string)FindResource("S_ModeHelp1Title");
+        RunModeHelp1Body.Text = (string)FindResource("S_ModeHelp1Body");
+        RunModeHelp2Title.Text = (string)FindResource("S_ModeHelp2Title");
+        RunModeHelp2Body.Text = (string)FindResource("S_ModeHelp2Body");
+
+        RunBlock4Title.Text = (string)FindResource("S_Block4Title");
+        RunBlock4Body.Text = (string)FindResource("S_Block4Body");
+        RunBlock16Title.Text = (string)FindResource("S_Block16Title");
+        RunBlock16Body.Text = (string)FindResource("S_Block16Body");
+        RunBlock64Title.Text = (string)FindResource("S_Block64Title");
+        RunBlock64Body.Text = (string)FindResource("S_Block64Body");
+
+        RunPartHelpTitle.Text = (string)FindResource("S_PartitionHelpTitle");
+        RunPartHelp1.Text = (string)FindResource("S_PartitionHelp1");
+        RunPartHelp2.Text = (string)FindResource("S_PartitionHelp2");
+        RunPartHelp3.Text = (string)FindResource("S_PartitionHelp3");
+    }
 
     private void ThemeToggleButton_Click(object sender, RoutedEventArgs e)
     {
@@ -260,6 +434,7 @@ public partial class MainWindow : Window
         bool animate = WeatherAnimationCheckBox.IsChecked != false;
         _weatherEngine.Configure(theme.WeatherEffect, _isLightTheme, animate);
         AmbientOrbCanvas.Visibility = animate ? Visibility.Visible : Visibility.Collapsed;
+        SaveUserSettings();
     }
 
     private void ThemeFilterButton_Click(object sender, RoutedEventArgs e)
@@ -323,7 +498,7 @@ public partial class MainWindow : Window
         ApplyTheme(_isLightTheme);
     }
 
-    private void ApplyTheme(bool isLight)
+    private void ApplyTheme(bool isLight, bool saveSettings = true)
     {
         var theme = ThemeCatalog.FindById(_currentThemeId);
         var p = theme.GetPalette(isLight);
@@ -380,7 +555,7 @@ public partial class MainWindow : Window
         UpdateThemeButtonLabel();
         HighlightActiveButton(PolarityDarkButton, !isLight);
         HighlightActiveButton(PolarityLightButton, isLight);
-        ActiveThemeSummaryText.Text = $"Активна: {theme.Name} ({theme.WeatherLabel}) · {(isLight ? "Светлая версия" : "Тёмная версия")}";
+        UpdateThemeSummaryLabel();
 
         bool animate = WeatherAnimationCheckBox.IsChecked != false;
         _weatherEngine.Configure(theme.WeatherEffect, isLight, animate);
@@ -398,6 +573,22 @@ public partial class MainWindow : Window
             }
         }
         RedrawSpeedChart();
+
+        if (saveSettings)
+        {
+            SaveUserSettings();
+        }
+    }
+
+    private void UpdateThemeSummaryLabel()
+    {
+        var theme = ThemeCatalog.FindById(_currentThemeId);
+        string polarity = _isLightTheme
+            ? T("Светлая версия", "Light Mode")
+            : T("Тёмная версия", "Dark Mode");
+        ActiveThemeSummaryText.Text = T(
+            $"Активна: {theme.GetName(false)} ({theme.GetWeatherLabel(false)}) · {polarity}",
+            $"Active: {theme.GetName(true)} ({theme.GetWeatherLabel(true)}) · {polarity}");
     }
 
     private void RefreshThemeCards()
@@ -424,11 +615,11 @@ public partial class MainWindow : Window
 
             _visibleThemes.Add(new ThemeCardViewModel(
                 Id: theme.Id,
-                Name: theme.Name,
-                Category: theme.Category,
-                WeatherLabel: theme.WeatherLabel,
+                Name: theme.GetName(_isEnglish),
+                Category: theme.GetCategory(_isEnglish),
+                WeatherLabel: theme.GetWeatherLabel(_isEnglish),
                 WeatherIcon: ThemeVectorIcons.GetWeatherIcon(theme.WeatherEffect),
-                Description: theme.Description,
+                Description: theme.GetDescription(_isEnglish),
                 IsSelected: isSelected,
                 CardBackgroundBrush: bgBrush,
                 CardBorderBrush: borderBrush,
@@ -562,11 +753,15 @@ public partial class MainWindow : Window
 
         if (drives.Count == 0)
         {
-            DriveNoticeText.Text = "USB-накопители не найдены. Подключите флешку и нажмите «Обновить список».";
+            DriveNoticeText.Text = T(
+                "USB-накопители не найдены. Подключите флешку и нажмите «Обновить список».",
+                "No USB drives found. Plug in a flash drive and click \"Refresh list\".");
         }
         else if (SelectedDrive is null)
         {
-            DriveNoticeText.Text = $"Найдено USB-дисков: {drives.Count}. Выберите диск вручную (системные скрыты).";
+            DriveNoticeText.Text = T(
+                $"Найдено USB-дисков: {drives.Count}. Выберите диск вручную (системные скрыты).",
+                $"USB drives found: {drives.Count}. Select a drive manually (system disks hidden).");
         }
 
         UpdateSelectedDriveTemperature();
@@ -583,7 +778,9 @@ public partial class MainWindow : Window
     {
         if (SelectedDrive is { } drive)
         {
-            DriveNoticeText.Text = $"Диск {drive.DiskNumber}, сектор {drive.SectorSize} Б, буквы: {drive.LettersDisplay}";
+            DriveNoticeText.Text = T(
+                $"Диск {drive.DiskNumber}, сектор {drive.SectorSize} Б, буквы: {drive.LettersDisplay}",
+                $"Disk {drive.DiskNumber}, sector {drive.SectorSize} B, letters: {drive.LettersDisplay}");
             if (_lastScannedDiskNumber != drive.DiskNumber)
             {
                 _lastReport = null;
@@ -644,7 +841,7 @@ public partial class MainWindow : Window
         }
         catch
         {
-            TemperatureBadgeText.Text = "Н/Д";
+            TemperatureBadgeText.Text = T("Н/Д", "N/A");
             TemperatureBadgeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
             TemperatureIconPath.SetResourceReference(Shape.StrokeProperty, "SecondaryTextBrush");
         }
@@ -663,10 +860,14 @@ public partial class MainWindow : Window
         if (mode == ScanMode.FullReadWriteVerify)
         {
             var confirm = MessageBox.Show(
-                $"ВНИМАНИЕ!\n\nВыбран накопитель:\n{drive.DisplayName}\n\n" +
-                "Полная проверка перезапишет ВСЕ сектора на этой флешке для определения реального объёма и битых областей.\n" +
-                "Все текущие файлы на флешке будут БЕЗВОЗВРАТНО УДАЛЕНЫ.\n\nПродолжить?",
-                "Подтверждение полной проверки",
+                T(
+                    $"ВНИМАНИЕ!\n\nВыбран накопитель:\n{drive.DisplayName}\n\n" +
+                    "Полная проверка перезапишет ВСЕ сектора на этой флешке для определения реального объёма и битых областей.\n" +
+                    "Все текущие файлы на флешке будут БЕЗВОЗВРАТНО УДАЛЕНЫ.\n\nПродолжить?",
+                    $"WARNING!\n\nSelected drive:\n{drive.DisplayName}\n\n" +
+                    "Full Check will overwrite ALL sectors on this USB drive to detect true capacity and bad areas.\n" +
+                    "All current files on this USB drive will be PERMANENTLY ERASED.\n\nContinue?"),
+                T("Подтверждение полной проверки", "Confirm Full Check"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
 
@@ -685,10 +886,10 @@ public partial class MainWindow : Window
         PartitionWarningText.Text = string.Empty;
         AdviceBanner.Visibility = Visibility.Collapsed;
         DiagnosticLogBox.Clear();
-        CapacityValueText.Text = $"— / {drive.SizeGB:F2} ГБ";
-        WriteSpeedText.Text = "— МБ/с";
-        ReadSpeedText.Text = "— МБ/с";
-        CurrentSpeedBadge.Text = "0.0 МБ/с";
+        CapacityValueText.Text = T($"— / {drive.SizeGB:F2} ГБ", $"— / {drive.SizeGB:F2} GB");
+        WriteSpeedText.Text = T("— МБ/с", "— MB/s");
+        ReadSpeedText.Text = T("— МБ/с", "— MB/s");
+        CurrentSpeedBadge.Text = T("0.0 МБ/с", "0.0 MB/s");
         UpdateControlStates();
 
         int expectedTiles = (int)Math.Max(1, drive.SizeBytes / chunkSizeBytes);
@@ -696,7 +897,7 @@ public partial class MainWindow : Window
         int tileCount = (expectedTiles + tileStep - 1) / tileStep;
         for (int t = 0; t < tileCount; t++)
         {
-            _blockTiles.Add(new BlockTileItem(GetPendingBrush(), $"Блок #{t * tileStep} — ожидание"));
+            _blockTiles.Add(new BlockTileItem(GetPendingBrush(), T($"Блок #{t * tileStep} — ожидание", $"Block #{t * tileStep} — pending")));
         }
 
         _scanStopwatch.Restart();
@@ -704,11 +905,12 @@ public partial class MainWindow : Window
         _liveTimer.Start();
 
         ScanProgressBar.Value = 0;
-        StatusTextBlock.Text = "Открытие накопителя...";
-        LiveStatsTextBlock.Text = "Время: 00:00";
-        VerdictText.Text = "Идёт проверка...";
+        StatusTextBlock.Text = T("Открытие накопителя...", "Opening USB drive...");
+        LiveStatsTextBlock.Text = T("Время: 00:00", "Time: 00:00");
+        VerdictText.Text = T("Идёт проверка...", "Scanning...");
         VerdictText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
-        AppendLog($"Выбран диск: {drive.DisplayName} (блок {chunkSizeBytes / (1024 * 1024)} МБ)");
+        AppendLog(T($"Выбран диск: {drive.DisplayName} (блок {chunkSizeBytes / (1024 * 1024)} МБ)",
+                    $"Selected drive: {drive.DisplayName} (block {chunkSizeBytes / (1024 * 1024)} MB)"));
 
         var progress = new Progress<ScanProgress>(p =>
         {
@@ -717,7 +919,7 @@ public partial class MainWindow : Window
             StatusTextBlock.Text = $"{p.StatusMessage} ({pct:F1}%)";
             if (p.CurrentSpeedMBps > 0)
             {
-                CurrentSpeedBadge.Text = $"{p.CurrentSpeedMBps:F1} МБ/с";
+                CurrentSpeedBadge.Text = T($"{p.CurrentSpeedMBps:F1} МБ/с", $"{p.CurrentSpeedMBps:F1} MB/s");
             }
 
             if (!string.IsNullOrWhiteSpace(p.LogEntry))
@@ -753,11 +955,11 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusTextBlock.Text = $"Ошибка: {ex.Message}";
-            VerdictText.Text = "Ошибка доступа";
+            StatusTextBlock.Text = T($"Ошибка: {ex.Message}", $"Error: {ex.Message}");
+            VerdictText.Text = T("Ошибка доступа", "Access error");
             VerdictText.Foreground = BadBrush;
-            AppendLog($"КРИТИЧЕСКАЯ ОШИБКА: {ex.Message}");
-            MessageBox.Show(ex.Message, "Ошибка диагностики", MessageBoxButton.OK, MessageBoxImage.Error);
+            AppendLog(T($"КРИТИЧЕСКАЯ ОШИБКА: {ex.Message}", $"CRITICAL ERROR: {ex.Message}"));
+            MessageBox.Show(ex.Message, T("Ошибка диагностики", "Diagnostic Error"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -779,8 +981,8 @@ public partial class MainWindow : Window
         if (_scanCts is { IsCancellationRequested: false })
         {
             _scanCts.Cancel();
-            StatusTextBlock.Text = "Остановка проверки...";
-            AppendLog("Запрошена остановка проверки пользователем...");
+            StatusTextBlock.Text = T("Остановка проверки...", "Stopping scan...");
+            AppendLog(T("Запрошена остановка проверки пользователем...", "Scan cancellation requested by user..."));
             UpdateControlStates();
         }
     }
@@ -827,9 +1029,9 @@ public partial class MainWindow : Window
             tile.Brush = GetChunkBrush(aggregateHealth);
             double startGb = first.OffsetBytes / (1024.0 * 1024.0 * 1024.0);
             double endGb = (last.OffsetBytes + last.LengthBytes) / (1024.0 * 1024.0 * 1024.0);
-            tile.Tooltip = $"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(aggregateHealth)}" +
-                           (chunk.WriteSpeedMBps is double ws ? $" | Запись: {ws:F1} МБ/с" : "") +
-                           (chunk.ReadSpeedMBps is double rs ? $" | Чтение: {rs:F1} МБ/с" : "") +
+            tile.Tooltip = T($"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(aggregateHealth)}", $"{startGb:F2} – {endGb:F2} GB | {FormatHealth(aggregateHealth)}") +
+                           (chunk.WriteSpeedMBps is double ws ? T($" | Запись: {ws:F1} МБ/с", $" | Write: {ws:F1} MB/s") : "") +
+                           (chunk.ReadSpeedMBps is double rs ? T($" | Чтение: {rs:F1} МБ/с", $" | Read: {rs:F1} MB/s") : "") +
                            (!string.IsNullOrWhiteSpace(chunk.Details) ? $" | {chunk.Details}" : "");
         }
     }
@@ -871,8 +1073,12 @@ public partial class MainWindow : Window
         }
 
         string totalElapsed = _scanStopwatch.Elapsed.ToString(@"mm\:ss");
-        string blockElapsed = _isBusy ? $" | Текущий блок: {_blockStopwatch.Elapsed.TotalSeconds:F1} с" : "";
-        LiveStatsTextBlock.Text = $"Записано: {written} | Живых: {healthy} | Битых: {bad} | Время: {totalElapsed}{blockElapsed}";
+        string blockElapsed = _isBusy
+            ? T($" | Текущий блок: {_blockStopwatch.Elapsed.TotalSeconds:F1} с", $" | Current block: {_blockStopwatch.Elapsed.TotalSeconds:F1} s")
+            : "";
+        LiveStatsTextBlock.Text = T(
+            $"Записано: {written} | Живых: {healthy} | Битых: {bad} | Время: {totalElapsed}{blockElapsed}",
+            $"Written: {written} | Healthy: {healthy} | Bad: {bad} | Time: {totalElapsed}{blockElapsed}");
     }
 
     private void UpdateLiveMetrics()
@@ -888,11 +1094,13 @@ public partial class MainWindow : Window
             if (c.Health == ChunkHealth.Healthy) verifiedBytes += c.LengthBytes;
         }
 
-        if (wc > 0) WriteSpeedText.Text = $"{wSum / wc:F1} / {wPeak:F1} МБ/с";
-        if (rc > 0) ReadSpeedText.Text = $"{rSum / rc:F1} / {rPeak:F1} МБ/с";
+        if (wc > 0) WriteSpeedText.Text = T($"{wSum / wc:F1} / {wPeak:F1} МБ/с", $"{wSum / wc:F1} / {wPeak:F1} MB/s");
+        if (rc > 0) ReadSpeedText.Text = T($"{rSum / rc:F1} / {rPeak:F1} МБ/с", $"{rSum / rc:F1} / {rPeak:F1} MB/s");
         if (SelectedDrive is { } d && verifiedBytes > 0)
         {
-            CapacityValueText.Text = $"{verifiedBytes / (1024.0 * 1024.0 * 1024.0):F2} ГБ / {d.SizeGB:F2} ГБ";
+            CapacityValueText.Text = T(
+                $"{verifiedBytes / (1024.0 * 1024.0 * 1024.0):F2} ГБ / {d.SizeGB:F2} ГБ",
+                $"{verifiedBytes / (1024.0 * 1024.0 * 1024.0):F2} GB / {d.SizeGB:F2} GB");
         }
         UpdateLiveStatsLabel();
     }
@@ -952,19 +1160,19 @@ public partial class MainWindow : Window
             double endGb = (report.Chunks[endIdx - 1].OffsetBytes + report.Chunks[endIdx - 1].LengthBytes) / (1024.0 * 1024.0 * 1024.0);
 
             _blockTiles[t].Brush = GetChunkBrush(worstHealth);
-            _blockTiles[t].Tooltip = $"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(worstHealth)}" +
-                                     (avgWrite is double w ? $" | Запись: {w:F1} МБ/с" : "") +
-                                     (avgRead is double r ? $" | Чтение: {r:F1} МБ/с" : "");
+            _blockTiles[t].Tooltip = T($"{startGb:F2} – {endGb:F2} ГБ | {FormatHealth(worstHealth)}", $"{startGb:F2} – {endGb:F2} GB | {FormatHealth(worstHealth)}") +
+                                     (avgWrite is double w ? T($" | Запись: {w:F1} МБ/с", $" | Write: {w:F1} MB/s") : "") +
+                                     (avgRead is double r ? T($" | Чтение: {r:F1} МБ/с", $" | Read: {r:F1} MB/s") : "");
         }
 
         double realGb = report.RealUsableBytes / (1024.0 * 1024.0 * 1024.0);
         double reportedGb = report.ReportedCapacityBytes / (1024.0 * 1024.0 * 1024.0);
-        CapacityValueText.Text = $"{realGb:F2} ГБ / {reportedGb:F2} ГБ";
+        CapacityValueText.Text = T($"{realGb:F2} ГБ / {reportedGb:F2} ГБ", $"{realGb:F2} GB / {reportedGb:F2} GB");
         WriteSpeedText.Text = report.AverageWriteMBps > 0
-            ? $"{report.AverageWriteMBps:F1} / {report.PeakWriteMBps:F1} МБ/с"
-            : "Только чтение";
+            ? T($"{report.AverageWriteMBps:F1} / {report.PeakWriteMBps:F1} МБ/с", $"{report.AverageWriteMBps:F1} / {report.PeakWriteMBps:F1} MB/s")
+            : T("Только чтение", "Read-only");
         ReadSpeedText.Text = report.AverageReadMBps > 0
-            ? $"{report.AverageReadMBps:F1} / {report.PeakReadMBps:F1} МБ/с"
+            ? T($"{report.AverageReadMBps:F1} / {report.PeakReadMBps:F1} МБ/с", $"{report.AverageReadMBps:F1} / {report.PeakReadMBps:F1} MB/s")
             : "—";
 
         var advice = DriveHealthAdvisor.Analyze(report);
@@ -972,26 +1180,26 @@ public partial class MainWindow : Window
 
         if (report.WasCancelled)
         {
-            StatusTextBlock.Text = "Проверка остановлена пользователем.";
-            VerdictText.Text = "Прервано пользователем";
+            StatusTextBlock.Text = T("Проверка остановлена пользователем.", "Scan stopped by user.");
+            VerdictText.Text = T("Прервано пользователем", "Cancelled by user");
             VerdictText.Foreground = FakeWrapBrush;
-            AppendLog($"Проверка остановлена. Проверено живых: {realGb:F2} ГБ.");
+            AppendLog(T($"Проверка остановлена. Проверено живых: {realGb:F2} ГБ.", $"Scan stopped. Verified healthy: {realGb:F2} GB."));
         }
         else if (report.IsFakeWrapDetected)
         {
-            VerdictText.Text = $"Поддельный объём! Реально: {realGb:F2} ГБ";
+            VerdictText.Text = T($"Поддельный объём! Реально: {realGb:F2} ГБ", $"Fake capacity! Real: {realGb:F2} GB");
             VerdictText.Foreground = FakeWrapBrush;
         }
         else if (report.BadRanges.Count > 0)
         {
             VerdictText.Text = advice.RecommendStopUsing
-                ? $"Опасно: бито {100 - advice.HealthyPercent:F0}%"
-                : $"Битые участки ({report.BadRanges.Count})";
+                ? T($"Опасно: бито {100 - advice.HealthyPercent:F0}%", $"Critical: {100 - advice.HealthyPercent:F0}% bad")
+                : T($"Битые участки ({report.BadRanges.Count})", $"Bad areas ({report.BadRanges.Count})");
             VerdictText.Foreground = BadBrush;
         }
         else
         {
-            VerdictText.Text = "Накопитель полностью исправен";
+            VerdictText.Text = T("Накопитель полностью исправен", "Drive is 100% healthy");
             VerdictText.Foreground = HealthyBrush;
         }
 
@@ -1001,11 +1209,11 @@ public partial class MainWindow : Window
             .Select(r => new RangeRowViewModel(
                 $"{r.StartGB:F2}",
                 $"{r.EndGB:F2}",
-                $"{r.LengthGB:F2} ГБ",
+                T($"{r.LengthGB:F2} ГБ", $"{r.LengthGB:F2} GB"),
                 FormatHealth(r.Health),
                 r.Health == ChunkHealth.Healthy
-                    ? "Можно использовать под раздел"
-                    : "Повреждённая или фальшивая область"))
+                    ? T("Можно использовать под раздел", "Usable for partitioning")
+                    : T("Повреждённая или фальшивая область", "Damaged or counterfeit region")))
             .ToList();
 
         RangesDataGrid.ItemsSource = allRanges;
@@ -1066,12 +1274,16 @@ public partial class MainWindow : Window
         var warnings = _currentPlan.Warnings.ToList();
         if (_lastScanMode == ScanMode.ReadOnlySpeedTest)
         {
-            warnings.Insert(0, "Внимание: выполнен только тест чтения — запись не проверялась.");
+            warnings.Insert(0, T(
+                "Внимание: выполнен только тест чтения — запись не проверялась.",
+                "Notice: only a read test was performed — write sectors were not verified."));
         }
 
+        double totalPlannedGb = _currentPlan.TotalPlannedBytes / (1024.0 * 1024.0 * 1024.0);
         PartitionWarningText.Text = warnings.Count > 0
             ? string.Join(" ", warnings)
-            : $"Итого полезного объёма в томах: {_currentPlan.TotalPlannedBytes / (1024.0 * 1024.0 * 1024.0):F2} ГБ.";
+            : T($"Итого полезного объёма в томах: {totalPlannedGb:F2} ГБ.",
+                $"Total usable volume capacity: {totalPlannedGb:F2} GB.");
 
         UpdateControlStates();
     }
@@ -1083,14 +1295,20 @@ public partial class MainWindow : Window
         if (drive is null || plan is null || plan.Partitions.Count == 0) return;
 
         string summary = string.Join("\n", plan.Partitions.Select(p =>
-            $"  • {p.Label}: {p.OffsetGB:F2} – {p.EndGB:F2} ГБ ({p.SizeGB:F2} ГБ, {p.FileSystem})"));
+            T($"  • {p.Label}: {p.OffsetGB:F2} – {p.EndGB:F2} ГБ ({p.SizeGB:F2} ГБ, {p.FileSystem})",
+              $"  • {p.Label}: {p.OffsetGB:F2} – {p.EndGB:F2} GB ({p.SizeGB:F2} GB, {p.FileSystem})")));
 
         var confirm = MessageBox.Show(
-            $"Переразметить и отформатировать:\n{drive.DisplayName}\n\n" +
-            $"Таблица разделов: {plan.TableStyle}\n" +
-            $"Будут созданы разделы:\n{summary}\n\n" +
-            "Все существующие данные на флешке будут уничтожены. Продолжить?",
-            "Подтверждение разметки диска",
+            T(
+                $"Переразметить и отформатировать:\n{drive.DisplayName}\n\n" +
+                $"Таблица разделов: {plan.TableStyle}\n" +
+                $"Будут созданы разделы:\n{summary}\n\n" +
+                "Все существующие данные на флешке будут уничтожены. Продолжить?",
+                $"Repartition and format:\n{drive.DisplayName}\n\n" +
+                $"Partition table: {plan.TableStyle}\n" +
+                $"Partitions to create:\n{summary}\n\n" +
+                "All existing data on this USB drive will be destroyed. Continue?"),
+            T("Подтверждение разметки диска", "Confirm Disk Partitioning"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
 
@@ -1107,15 +1325,15 @@ public partial class MainWindow : Window
             await WindowsDiskPartitioner.ApplyPlanAsync(drive, plan, statusProgress);
             RefreshDrives(preserveSelection: true);
             MessageBox.Show(
-                "Живые разделы успешно созданы и отформатированы!",
-                "Разметка завершена",
+                T("Живые разделы успешно созданы и отформатированы!", "Healthy partitions created and formatted successfully!"),
+                T("Разметка завершена", "Partitioning Complete"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            StatusTextBlock.Text = $"Ошибка разметки: {ex.Message}";
-            MessageBox.Show(ex.Message, "Ошибка разметки", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusTextBlock.Text = T($"Ошибка разметки: {ex.Message}", $"Partitioning error: {ex.Message}");
+            MessageBox.Show(ex.Message, T("Ошибка разметки", "Partitioning Error"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -1159,10 +1377,13 @@ public partial class MainWindow : Window
         if (eval.Action == IsoGateAction.SuggestScanFirst)
         {
             var choice = MessageBox.Show(
-                $"{eval.Message}\n\n" +
-                $"Вы собираетесь открыть/скачать: «{item.Title}».\n\n" +
-                "Перейти во вкладку «Проверка и разделы», чтобы сначала полностью проверить флешку?\n" +
-                "(Да — проверить флешку, Нет — всё равно скачать)",
+                T(
+                    $"{eval.Message}\n\nВы собираетесь открыть/скачать: «{item.Title}».\n\n" +
+                    "Перейти во вкладку «Проверка и разделы», чтобы сначала полностью проверить флешку?\n" +
+                    "(Да — проверить флешку, Нет — всё равно скачать)",
+                    $"{eval.Message}\n\nYou are about to open/download: \"{item.Title}\".\n\n" +
+                    "Switch to \"Check & Partitions\" to run a Full Check on the USB drive first?\n" +
+                    "(Yes — check drive, No — proceed anyway)"),
                 eval.Title,
                 MessageBoxButton.YesNoCancel,
                 MessageBoxImage.Warning);
@@ -1179,7 +1400,7 @@ public partial class MainWindow : Window
         {
             var choice = MessageBox.Show(
                 $"{eval.Message}\n\n" +
-                "Всё равно продолжить скачивание?",
+                T("Всё равно продолжить скачивание?", "Proceed with download anyway?"),
                 eval.Title,
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Error);
@@ -1237,7 +1458,7 @@ public partial class MainWindow : Window
         try
         {
             RefreshOvgorskiyButton.IsEnabled = false;
-            DownloadStatusText.Text = "Загрузка списка актуальных сборок с ovgorskiy.ru...";
+            DownloadStatusText.Text = T("Загрузка списка актуальных сборок с ovgorskiy.ru...", "Loading current builds from ovgorskiy.ru...");
             var builds = await DownloadCatalogService.FetchOvgorskiyBuildsAsync();
 
             if (builds.Count > 0)
@@ -1252,7 +1473,8 @@ public partial class MainWindow : Window
                     var item = new DownloadCatalogItem(
                         $"ovg-build-{idx++}",
                         b.Title,
-                        "Сборка OVGorskiy — нажмите, чтобы получить ссылки на Яндекс.Диск / Облако Mail.ru с форума",
+                        T("Сборка OVGorskiy — нажмите, чтобы получить ссылки на Яндекс.Диск / Облако Mail.ru с форума",
+                          "OVGorskiy custom build — click to fetch Yandex Disk / Mail.ru Cloud mirror links from forum"),
                         DownloadCategory.OvgorskiyBuilds,
                         IsDirectDownload: false,
                         b.ForumTopicUrl,
@@ -1264,16 +1486,22 @@ public partial class MainWindow : Window
 
                 _ovgorskiyLoaded = true;
                 ApplyDownloadFilter(_currentDownloadFilter);
-                DownloadStatusText.Text = $"Загружено сборок с ovgorskiy.ru: {builds.Count}. Выберите нужную для открытия зеркал Яндекс.Диск / Mail.ru.";
+                DownloadStatusText.Text = T(
+                    $"Загружено сборок с ovgorskiy.ru: {builds.Count}. Выберите нужную для открытия зеркал Яндекс.Диск / Mail.ru.",
+                    $"Loaded {builds.Count} builds from ovgorskiy.ru. Select one to open Yandex Disk / Mail.ru mirrors.");
             }
             else
             {
-                DownloadStatusText.Text = "Не удалось распознать список сборок на ovgorskiy.ru — используйте прямую ссылку на сайт или форум.";
+                DownloadStatusText.Text = T(
+                    "Не удалось распознать список сборок на ovgorskiy.ru — используйте прямую ссылку на сайт или форум.",
+                    "Could not parse builds on ovgorskiy.ru — use the direct website or forum link.");
             }
         }
         catch (Exception ex)
         {
-            DownloadStatusText.Text = $"Не удалось загрузить ovgorskiy.ru ({ex.Message}) — доступна прямая ссылка на сайт и форум.";
+            DownloadStatusText.Text = T(
+                $"Не удалось загрузить ovgorskiy.ru ({ex.Message}) — доступна прямая ссылка на сайт и форум.",
+                $"Failed to load ovgorskiy.ru ({ex.Message}) — direct website and forum links remain available.");
         }
         finally
         {
@@ -1301,25 +1529,29 @@ public partial class MainWindow : Window
             try
             {
                 Process.Start(new ProcessStartInfo(vm.Item.FallbackUrl) { UseShellExecute = true });
-                DownloadStatusText.Text = $"Открыта ссылка «{vm.Item.Title}». После загрузки ISO запишите его на проверенную флешку через Rufus или Ventoy.";
+                DownloadStatusText.Text = T(
+                    $"Открыта ссылка «{vm.Item.Title}». После загрузки ISO запишите его на проверенную флешку через Rufus или Ventoy.",
+                    $"Opened \"{vm.Item.Title}\". After downloading the ISO, write it to a verified USB drive using Rufus or Ventoy.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Не удалось открыть браузер: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(T($"Не удалось открыть браузер: {ex.Message}", $"Failed to open browser: {ex.Message}"),
+                    T("Ошибка", "Error"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
             return;
         }
 
         if (_isDownloading)
         {
-            MessageBox.Show("Дождитесь завершения или отмените текущую загрузку.", "Загрузка уже идёт", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(T("Дождитесь завершения или отмените текущую загрузку.", "Please wait for or cancel the active download first."),
+                T("Загрузка уже идёт", "Download In Progress"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         _isDownloading = true;
         _downloadCts = new CancellationTokenSource();
         DownloadProgressBar.Value = 0;
-        DownloadStatusText.Text = $"Поиск актуальной ссылки для «{vm.Item.Title}»...";
+        DownloadStatusText.Text = T($"Поиск актуальной ссылки для «{vm.Item.Title}»...", $"Resolving latest link for \"{vm.Item.Title}\"...");
         UpdateControlStates();
 
         try
@@ -1327,7 +1559,7 @@ public partial class MainWindow : Window
             var (url, fileName) = await DownloadCatalogService.ResolveLatestDirectUrlAsync(vm.Item, _downloadCts.Token);
             string destPath = System.IO.Path.Combine(_downloadsRoot, fileName);
 
-            DownloadStatusText.Text = $"Загрузка {fileName}...";
+            DownloadStatusText.Text = T($"Загрузка {fileName}...", $"Downloading {fileName}...");
             var progress = new Progress<(long Received, long? Total)>(p =>
             {
                 double mb = p.Received / (1024.0 * 1024.0);
@@ -1335,12 +1567,14 @@ public partial class MainWindow : Window
                 {
                     double pct = Math.Clamp(p.Received * 100.0 / total, 0, 100);
                     DownloadProgressBar.Value = pct;
-                    DownloadStatusText.Text = $"Загрузка {fileName}: {mb:F1} / {total / (1024.0 * 1024.0):F1} МБ ({pct:F1}%)";
+                    DownloadStatusText.Text = T(
+                        $"Загрузка {fileName}: {mb:F1} / {total / (1024.0 * 1024.0):F1} МБ ({pct:F1}%)",
+                        $"Downloading {fileName}: {mb:F1} / {total / (1024.0 * 1024.0):F1} MB ({pct:F1}%)");
                 }
                 else
                 {
                     DownloadProgressBar.IsIndeterminate = true;
-                    DownloadStatusText.Text = $"Загрузка {fileName}: {mb:F1} МБ...";
+                    DownloadStatusText.Text = T($"Загрузка {fileName}: {mb:F1} МБ...", $"Downloading {fileName}: {mb:F1} MB...");
                 }
             });
 
@@ -1349,19 +1583,19 @@ public partial class MainWindow : Window
             vm.LocalFilePath = destPath;
             DownloadProgressBar.IsIndeterminate = false;
             DownloadProgressBar.Value = 100;
-            DownloadStatusText.Text = $"Скачано: {destPath}";
+            DownloadStatusText.Text = T($"Скачано: {destPath}", $"Downloaded: {destPath}");
             ApplyDownloadFilter(_currentDownloadFilter);
         }
         catch (OperationCanceledException)
         {
             DownloadProgressBar.IsIndeterminate = false;
-            DownloadStatusText.Text = "Загрузка отменена.";
+            DownloadStatusText.Text = T("Загрузка отменена.", "Download cancelled.");
         }
         catch (Exception ex)
         {
             DownloadProgressBar.IsIndeterminate = false;
-            DownloadStatusText.Text = $"Ошибка загрузки: {ex.Message}";
-            MessageBox.Show(ex.Message, "Ошибка загрузки", MessageBoxButton.OK, MessageBoxImage.Error);
+            DownloadStatusText.Text = T($"Ошибка загрузки: {ex.Message}", $"Download error: {ex.Message}");
+            MessageBox.Show(ex.Message, T("Ошибка загрузки", "Download Error"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -1376,16 +1610,18 @@ public partial class MainWindow : Window
     {
         try
         {
-            DownloadStatusText.Text = $"Поиск ссылок на Яндекс.Диск / Mail.ru для «{item.Title}»...";
+            DownloadStatusText.Text = T($"Поиск ссылок на Яндекс.Диск / Mail.ru для «{item.Title}»...", $"Looking up Yandex Disk / Mail.ru mirrors for \"{item.Title}\"...");
             var mirrors = await DownloadCatalogService.FetchOvgorskiyMirrorsAsync(item.FallbackUrl);
             ShowMirrorPickerDialog(item.Title, item.FallbackUrl, mirrors);
             DownloadStatusText.Text = mirrors.Count > 0
-                ? $"Найдено облачных зеркал: {mirrors.Count}. Скачайте ISO в браузере и выберите его во вкладке «Установка ISO»."
-                : "Открыта тема форума ovgorskiy.ru со ссылками.";
+                ? T($"Найдено облачных зеркал: {mirrors.Count}. Скачайте ISO в браузере и запишите на проверенную флешку через Rufus / Ventoy.",
+                    $"Found {mirrors.Count} cloud mirror(s). Download the ISO in browser and write it to a verified drive with Rufus / Ventoy.")
+                : T("Открыта тема форума ovgorskiy.ru со ссылками.", "Opened ovgorskiy.ru forum topic with download links.");
         }
         catch (Exception ex)
         {
-            DownloadStatusText.Text = $"Ошибка чтения темы форума ({ex.Message}) — открываю тему в браузере.";
+            DownloadStatusText.Text = T($"Ошибка чтения темы форума ({ex.Message}) — открываю тему в браузере.",
+                $"Failed to parse forum topic ({ex.Message}) — opening in browser.");
             Process.Start(new ProcessStartInfo(item.FallbackUrl) { UseShellExecute = true });
         }
     }
@@ -1394,7 +1630,7 @@ public partial class MainWindow : Window
     {
         var dlg = new Window
         {
-            Title = "Зеркала скачивания (OVGorskiy)",
+            Title = T("Зеркала скачивания (OVGorskiy)", "Download Mirrors (OVGorskiy)"),
             Owner = this,
             Width = 520,
             SizeToContent = SizeToContent.Height,
@@ -1416,8 +1652,10 @@ public partial class MainWindow : Window
         panel.Children.Add(new TextBlock
         {
             Text = mirrors.Count > 0
-                ? "Найдены ссылки с форума ovgorskiy.ru. Нажмите, чтобы открыть скачивание в браузере, затем выберите скачанный .ISO во вкладке «Установка ISO»:"
-                : "Прямые ссылки на облако не найдены в шапке темы — откройте тему форума в браузере:",
+                ? T("Найдены ссылки с форума ovgorskiy.ru. Нажмите, чтобы открыть скачивание в браузере, затем запишите ISO на проверенную флешку:",
+                    "Links found on ovgorskiy.ru forum. Click to open in browser, then write the ISO to a verified drive:")
+                : T("Прямые ссылки на облако не найдены в шапке темы — откройте тему форума в браузере:",
+                    "No direct cloud links found in the topic post — open the forum topic in browser:"),
             Foreground = (Brush)FindResource("SecondaryTextBrush"),
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12,
@@ -1428,7 +1666,7 @@ public partial class MainWindow : Window
         {
             var btn = new Button
             {
-                Content = $"☁ Открыть {m.Provider}  ({m.Url})",
+                Content = T($"Открыть {m.Provider}  ({m.Url})", $"Open {m.Provider}  ({m.Url})"),
                 Style = (Style)FindResource("PrimaryButton"),
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 8)
@@ -1443,7 +1681,7 @@ public partial class MainWindow : Window
 
         var forumBtn = new Button
         {
-            Content = "💬 Открыть тему на форуме ovgorskiy.ru ↗",
+            Content = T("Открыть тему на форуме ovgorskiy.ru ↗", "Open forum topic on ovgorskiy.ru ↗"),
             Style = (Style)FindResource("SecondaryButton"),
             Margin = new Thickness(0, 4, 0, 0)
         };
@@ -1463,7 +1701,7 @@ public partial class MainWindow : Window
         if (_downloadCts is { IsCancellationRequested: false })
         {
             _downloadCts.Cancel();
-            DownloadStatusText.Text = "Отмена загрузки...";
+            DownloadStatusText.Text = T("Отмена загрузки...", "Cancelling download...");
             UpdateControlStates();
         }
     }
@@ -1608,13 +1846,13 @@ public partial class MainWindow : Window
 
     private static string FormatHealth(ChunkHealth health) => health switch
     {
-        ChunkHealth.Written => "Записано (ждёт проверки)",
-        ChunkHealth.Healthy => "Живой",
-        ChunkHealth.BadWrite => "Битый (ошибка записи)",
-        ChunkHealth.BadRead => "Битый (ошибка чтения)",
-        ChunkHealth.BadVerify => "Битый (ошибка данных)",
-        ChunkHealth.FakeWrap => "Поддельный (перезапись по кругу)",
-        _ => "Ожидание"
+        ChunkHealth.Written => T("Записано (ждёт проверки)", "Written (awaiting verify)"),
+        ChunkHealth.Healthy => T("Живой", "Healthy"),
+        ChunkHealth.BadWrite => T("Битый (ошибка записи)", "Bad (write error)"),
+        ChunkHealth.BadRead => T("Битый (ошибка чтения)", "Bad (read error)"),
+        ChunkHealth.BadVerify => T("Битый (ошибка данных)", "Bad (data mismatch)"),
+        ChunkHealth.FakeWrap => T("Поддельный (перезапись по кругу)", "Counterfeit (wrap-around)"),
+        _ => T("Ожидание", "Pending")
     };
 
     private sealed class BlockTileItem(Brush brush, string tooltip) : INotifyPropertyChanged
@@ -1649,14 +1887,14 @@ public partial class MainWindow : Window
         public string Subtitle => Item.Subtitle;
 
         public string ActionButtonText => Item.IsDirectDownload
-            ? (string.IsNullOrWhiteSpace(LocalFilePath) ? "Скачать" : "Скачать снова")
+            ? (string.IsNullOrWhiteSpace(LocalFilePath) ? T("Скачать", "Download") : T("Скачать снова", "Download again"))
             : Item.IsForumMirrorLookup
-                ? "Яндекс / Mail.ru ↗"
+                ? T("Яндекс / Mail.ru ↗", "Yandex / Mail.ru ↗")
                 : Item.FallbackUrl.Contains("t.me/", StringComparison.OrdinalIgnoreCase)
-                    ? "Открыть Telegram ↗"
+                    ? T("Открыть Telegram ↗", "Open Telegram ↗")
                     : Item.Category == DownloadCategory.OvgorskiyBuilds
-                        ? "Открыть сайт ↗"
-                        : "Открыть сайт Microsoft ↗";
+                        ? T("Открыть сайт ↗", "Open website ↗")
+                        : T("Открыть сайт Microsoft ↗", "Open Microsoft site ↗");
 
         public string? LocalFilePath
         {
@@ -1703,7 +1941,7 @@ public partial class MainWindow : Window
     {
         public Thickness CardBorderThickness => IsSelected ? new Thickness(2) : new Thickness(1);
         public Visibility ActiveBadgeVisibility => IsSelected ? Visibility.Visible : Visibility.Collapsed;
-        public string ActionText => IsSelected ? "Текущая тема" : "Применить тему";
+        public string ActionText => IsSelected ? T("Текущая тема", "Current Theme") : T("Применить тему", "Apply Theme");
         public bool CanApply => !IsSelected;
     }
 }

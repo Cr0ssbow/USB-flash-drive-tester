@@ -10,7 +10,7 @@ public sealed class ThemeCatalogTests
     {
         var themes = ThemeCatalog.GetThemes();
 
-        Assert.True(themes.Count >= 10);
+        Assert.True(themes.Count >= 13);
         Assert.Contains(themes, t => t.Id == ThemeCatalog.DefaultThemeId && t.WeatherEffect == WeatherEffectKind.None);
 
         // Four seasons with distinct seasonal weather effects
@@ -19,12 +19,29 @@ public sealed class ThemeCatalogTests
         Assert.Contains(themes, t => t.Id == "summer-sun" && t.WeatherEffect == WeatherEffectKind.SunMotes);
         Assert.Contains(themes, t => t.Id == "autumn-leaves" && t.WeatherEffect == WeatherEffectKind.AutumnLeaves);
 
-        // Additional custom themes
+        // Additional custom themes including Fireplace, Aquarium, and Bonsai
         Assert.Contains(themes, t => t.Id == "aurora" && t.WeatherEffect == WeatherEffectKind.AuroraStars);
         Assert.Contains(themes, t => t.Id == "cyberpunk" && t.WeatherEffect == WeatherEffectKind.NeonSparks);
         Assert.Contains(themes, t => t.Id == "cosmos" && t.WeatherEffect == WeatherEffectKind.CosmicStars);
         Assert.Contains(themes, t => t.Id == "ocean" && t.WeatherEffect == WeatherEffectKind.OceanBubbles);
         Assert.Contains(themes, t => t.Id == "sunset-ember" && t.WeatherEffect == WeatherEffectKind.Embers);
+        Assert.Contains(themes, t => t.Id == "fireplace" && t.WeatherEffect == WeatherEffectKind.Fireplace);
+        Assert.Contains(themes, t => t.Id == "aquarium" && t.WeatherEffect == WeatherEffectKind.Aquarium);
+        Assert.Contains(themes, t => t.Id == "bonsai" && t.WeatherEffect == WeatherEffectKind.Bonsai);
+    }
+
+    [Fact]
+    public void EveryTheme_HasLocalizedRussianAndEnglishMetadata()
+    {
+        foreach (var theme in ThemeCatalog.GetThemes())
+        {
+            Assert.False(string.IsNullOrWhiteSpace(theme.GetName(isEnglish: false)));
+            Assert.False(string.IsNullOrWhiteSpace(theme.GetName(isEnglish: true)));
+            Assert.False(string.IsNullOrWhiteSpace(theme.GetCategory(isEnglish: true)));
+            Assert.False(string.IsNullOrWhiteSpace(theme.GetWeatherLabel(isEnglish: true)));
+            Assert.False(string.IsNullOrWhiteSpace(theme.GetDescription(isEnglish: true)));
+            Assert.NotEqual(theme.GetName(isEnglish: false), theme.GetName(isEnglish: true));
+        }
     }
 
     [Fact]

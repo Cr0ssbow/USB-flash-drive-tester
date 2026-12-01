@@ -1,0 +1,121 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <sys:String x:Key="S_WindowTitle">FlashTest — USB Diagnostics, Recovery &amp; ISO Tools</sys:String>
+    <sys:String x:Key="S_BrandSubtitle">USB Diagnostics &amp; ISO</sys:String>
+    <sys:String x:Key="S_DrawerToggleTip">Collapse / expand navigation sidebar</sys:String>
+    <sys:String x:Key="S_DrawerNavHeader">SECTIONS</sys:String>
+
+    <sys:String x:Key="S_NavDiagnostics">Check &amp; Partitions</sys:String>
+    <sys:String x:Key="S_NavDiagnosticsTip">Speed benchmark, real capacity check, bad-sector scan, and healthy volume recovery</sys:String>
+    <sys:String x:Key="S_NavDownloads">Download Center</sys:String>
+    <sys:String x:Key="S_NavDownloadsTip">Download Windows 10/11 (Microsoft &amp; @WinISO_bot), OVGorskiy builds, Ubuntu 22.04/24.04/26.04, Rufus, and Ventoy</sys:String>
+    <sys:String x:Key="S_NavThemes">Themes</sys:String>
+    <sys:String x:Key="S_NavThemesTip">Liquid Glass themes: base, seasons with live weather, fireplace, aquarium, bonsai, language &amp; light/dark switcher</sys:String>
+
+    <sys:String x:Key="S_TempTooltip">Drive temperature (shown if the USB controller exposes a thermal sensor)</sys:String>
+    <sys:String x:Key="S_TempHelpTitle">Drive Temperature</sys:String>
+    <sys:String x:Key="S_TempHelpBody1">Displayed in real time if your flash drive or USB SSD controller reports temperature telemetry (S.M.A.R.T. / NVMe / UASP).</sys:String>
+    <sys:String x:Key="S_TempHelpBody2">Most budget flash drives do not expose a thermal sensor in Windows — in that case, "N/A (no sensor)" is shown.</sys:String>
+    <sys:String x:Key="S_ThemeToggleTip">Toggle Dark and Light Liquid Glass mode</sys:String>
+    <sys:String x:Key="S_LanguageToggleTip">Switch interface language (Auto / Russian / English)</sys:String>
+
+    <sys:String x:Key="S_DriveLabel">USB Drive (manual selection):</sys:String>
+    <sys:String x:Key="S_DriveHelpTitle">Safe Manual Selection</sys:String>
+    <sys:String x:Key="S_DriveHelpBody">FlashTest never auto-selects drives and hides all internal/system disks. Always pick your target USB drive manually.</sys:String>
+    <sys:String x:Key="S_RefreshListBtn">Refresh list</sys:String>
+    <sys:String x:Key="S_DriveNoticeDefault">Select a USB drive manually</sys:String>
+
+    <sys:String x:Key="S_ModeLabel">Mode:</sys:String>
+    <sys:String x:Key="S_ModeFull">Full Check (Write + Read) — erases data!</sys:String>
+    <sys:String x:Key="S_ModeReadOnly">Read-Only Speed Check (keeps files safe)</sys:String>
+    <sys:String x:Key="S_ModeHelpTitle">Scan Modes Explained:</sys:String>
+    <sys:String x:Key="S_ModeHelp1Title">1. Full Check (Write + Read): </sys:String>
+    <sys:String x:Key="S_ModeHelp1Body">writes unique verification blocks across the whole drive and reads them back. Measures write/read speeds, detects every bad sector, and catches fake-capacity drives that wrap around. Erases all files on the drive!</sys:String>
+    <sys:String x:Key="S_ModeHelp2Title">2. Read-Only Speed Check: </sys:String>
+    <sys:String x:Key="S_ModeHelp2Body">opens the drive strictly read-only — your files stay untouched. Measures read speed and finds unreadable blocks, but cannot detect write errors or fake capacity.</sys:String>
+
+    <sys:String x:Key="S_BlockLabel">Block:</sys:String>
+    <sys:String x:Key="S_Block4">4 MB</sys:String>
+    <sys:String x:Key="S_Block16">16 MB</sys:String>
+    <sys:String x:Key="S_Block64">64 MB</sys:String>
+    <sys:String x:Key="S_BlockHelpTitle">How block size affects scanning:</sys:String>
+    <sys:String x:Key="S_Block4Title">• 4 MB — </sys:String>
+    <sys:String x:Key="S_Block4Body">highest precision for locating exact bad-region boundaries, takes longer on large drives.</sys:String>
+    <sys:String x:Key="S_Block16Title">• 16 MB (recommended) — </sys:String>
+    <sys:String x:Key="S_Block16Body">best balance between speed and boundary accuracy.</sys:String>
+    <sys:String x:Key="S_Block64Title">• 64 MB — </sys:String>
+    <sys:String x:Key="S_Block64Body">fastest on very large drives, with bad-zone boundaries rounded to 64 MB steps.</sys:String>
+
+    <sys:String x:Key="S_StartScanBtn">Start Scan</sys:String>
+    <sys:String x:Key="S_StopScanBtn">Stop</sys:String>
+    <sys:String x:Key="S_StatusWaitingDisk">Waiting for drive selection...</sys:String>
+
+    <sys:String x:Key="S_KpiCapacity">Real Capacity / Reported</sys:String>
+    <sys:String x:Key="S_KpiWriteSpeed">Write Speed (Avg / Peak)</sys:String>
+    <sys:String x:Key="S_KpiReadSpeed">Read Speed (Avg / Peak)</sys:String>
+    <sys:String x:Key="S_KpiVerdict">Drive Diagnosis</sys:String>
+    <sys:String x:Key="S_VerdictNotChecked">Not tested</sys:String>
+
+    <sys:String x:Key="S_BlockMapTitle">Memory Block Map (0 GB to end)</sys:String>
+    <sys:String x:Key="S_LegendWritten">Written</sys:String>
+    <sys:String x:Key="S_LegendHealthy">Healthy</sys:String>
+    <sys:String x:Key="S_LegendBad">Bad</sys:String>
+    <sys:String x:Key="S_LegendFake">Fake capacity</sys:String>
+
+    <sys:String x:Key="S_SpeedChartTitle">Speed Graph Across Capacity (MB/s)</sys:String>
+    <sys:String x:Key="S_ChartWrite">■ Write</sys:String>
+    <sys:String x:Key="S_ChartRead">■ Read</sys:String>
+
+    <sys:String x:Key="S_RangesTitle">Region Map (Healthy and Bad GB Intervals)</sys:String>
+    <sys:String x:Key="S_ColFromGb">From (GB)</sys:String>
+    <sys:String x:Key="S_ColToGb">To (GB)</sys:String>
+    <sys:String x:Key="S_ColSize">Size</sys:String>
+    <sys:String x:Key="S_ColState">Status</sys:String>
+    <sys:String x:Key="S_ColDetails">Details</sys:String>
+    <sys:String x:Key="S_LogTitle">Diagnostic Log (real-time events)</sys:String>
+
+    <sys:String x:Key="S_PartitionTitle">4. Recover Healthy Regions as Partitions:</sys:String>
+    <sys:String x:Key="S_PartitionHelpTitle">Trimming Bad Regions</sys:String>
+    <sys:String x:Key="S_PartitionHelp1">• "Single largest healthy partition" creates one normal USB volume on the best intact region.</sys:String>
+    <sys:String x:Key="S_PartitionHelp2">• "All healthy partitions" creates multiple working volumes around a middle damaged gap.</sys:String>
+    <sys:String x:Key="S_PartitionHelp3">• GPT (up to 128 partitions) is recommended for Windows 10/11; exFAT supports files over 4 GB.</sys:String>
+    <sys:String x:Key="S_RadioSingle">Single largest healthy partition</sys:String>
+    <sys:String x:Key="S_RadioAll">All healthy regions (separate volumes)</sys:String>
+    <sys:String x:Key="S_TableLabel">Table:</sys:String>
+    <sys:String x:Key="S_FsLabel">FS:</sys:String>
+    <sys:String x:Key="S_PreviewPartitionsTitle">Planned Partitions Preview:</sys:String>
+    <sys:String x:Key="S_ColLabel">Label</sys:String>
+    <sys:String x:Key="S_ColStartGb">Start (GB)</sys:String>
+    <sys:String x:Key="S_ColEndGb">End (GB)</sys:String>
+    <sys:String x:Key="S_ColSizeGb">Size (GB)</sys:String>
+    <sys:String x:Key="S_ColFs">FS</sys:String>
+    <sys:String x:Key="S_ApplyPartitionsBtn">Create Partitions&#x0a;&amp; Format</sys:String>
+
+    <sys:String x:Key="S_SafetyBannerTitleDefault">Run a Full Check before installing an ISO / Media Creation Tool</sys:String>
+    <sys:String x:Key="S_SafetyBannerBodyDefault">If the USB drive hasn't completed a Full Check yet, Windows installation files could end up on damaged sectors.</sys:String>
+    <sys:String x:Key="S_GoToCheckBtn">Check Drive →</sys:String>
+    <sys:String x:Key="S_CategoryLabel">Category:</sys:String>
+    <sys:String x:Key="S_FilterAll">All</sys:String>
+    <sys:String x:Key="S_FilterOvgorskiy">OVGorskiy Builds</sys:String>
+    <sys:String x:Key="S_RefreshOvgBtn">Refresh ovgorskiy.ru</sys:String>
+    <sys:String x:Key="S_OpenDownloadsBtn">Downloads Folder</sys:String>
+    <sys:String x:Key="S_DownloadStatusDefault">Choose an OS image or USB tool above to download.</sys:String>
+    <sys:String x:Key="S_CancelDownloadBtn">Cancel Download</sys:String>
+
+    <sys:String x:Key="S_ThemesTitle">Themes &amp; Live Weather Effects</sys:String>
+    <sys:String x:Key="S_ThemesHelpTip">Pick a Liquid Glass look: the original theme, four seasons with live weather, Fireplace, Aquarium, or Bonsai Zen. Light and dark modes switch independently for every theme, and all choices are saved automatically.</sys:String>
+    <sys:String x:Key="S_PolarityDarkBtn">Dark Mode</sys:String>
+    <sys:String x:Key="S_PolarityLightBtn">Light Mode</sys:String>
+    <sys:String x:Key="S_WeatherAnimLabel">Weather &amp; orb animations</sys:String>
+    <sys:String x:Key="S_LanguageLabel">Language:</sys:String>
+    <sys:String x:Key="S_LangAuto">Auto (System)</sys:String>
+    <sys:String x:Key="S_LangRu">Русский</sys:String>
+    <sys:String x:Key="S_LangEn">English</sys:String>
+    <sys:String x:Key="S_ThemeFilterAll">All Themes (13)</sys:String>
+    <sys:String x:Key="S_ThemeFilterSeasons">Seasons (4)</sys:String>
+    <sys:String x:Key="S_ThemeFilterCustom">Custom (8)</sys:String>
+    <sys:String x:Key="S_ThemeFilterBase">Base (1)</sys:String>
+    <sys:String x:Key="S_ThemeActiveBadge">Active</sys:String>
+</ResourceDictionary>

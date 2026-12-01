@@ -159,6 +159,20 @@ internal sealed class WeatherParticleEngine
                     ? [Color.FromArgb(165, 225, 29, 72), Color.FromArgb(155, 234, 88, 12), Color.FromArgb(150, 245, 158, 11)]
                     : [Color.FromArgb(200, 251, 113, 133), Color.FromArgb(195, 251, 146, 60), Color.FromArgb(190, 251, 191, 36)],
                 vyMin: -58, vyMax: -24, minSize: 3, maxSize: 7.5),
+            WeatherEffectKind.Fireplace => index % 3 == 0
+                ? CreateFireplaceFlameParticle(x, height, phase)
+                : CreateMoteParticle(
+                    x, y, phase,
+                    _isLight
+                        ? [Color.FromArgb(175, 234, 88, 12), Color.FromArgb(170, 220, 38, 38), Color.FromArgb(165, 245, 158, 11)]
+                        : [Color.FromArgb(220, 251, 146, 60), Color.FromArgb(215, 251, 191, 36), Color.FromArgb(200, 248, 113, 113)],
+                    vyMin: -72, vyMax: -34, minSize: 3.5, maxSize: 8),
+            WeatherEffectKind.Aquarium => index % 3 == 0
+                ? CreateFishParticle(x, y, phase, index % 2 == 0)
+                : CreateBubbleParticle(x, y, phase),
+            WeatherEffectKind.Bonsai => index % 2 == 0
+                ? CreateBonsaiLeafParticle(x, y, phase, isBlossom: true)
+                : CreateBonsaiLeafParticle(x, y, phase, isBlossom: false),
             _ => CreateSnowParticle(x, y, phase)
         };
     }
@@ -329,6 +343,111 @@ internal sealed class WeatherParticleEngine
         return Attach(shape, x, y, vx: -5 + _rng.NextDouble() * 10, vy: -26 - _rng.NextDouble() * 34,
             swayFreq: 1.0 + _rng.NextDouble(), swayAmp: 14, spin: 0,
             baseOpacity: 0.35 + _rng.NextDouble() * 0.45, pulseSpeed: 0.6, phase: phase);
+    }
+
+    private Particle CreateFireplaceFlameParticle(double x, double height, double phase)
+    {
+        Color[] flameColors = _isLight
+            ? [Color.FromArgb(145, 234, 88, 12), Color.FromArgb(140, 245, 158, 11), Color.FromArgb(135, 220, 38, 38)]
+            : [Color.FromArgb(175, 251, 146, 60), Color.FromArgb(165, 251, 191, 36), Color.FromArgb(160, 239, 68, 68)];
+
+        double w = 14 + _rng.NextDouble() * 16;
+        double h = w * 1.65;
+        var flameGeometry = new StreamGeometry();
+        using (var ctx = flameGeometry.Open())
+        {
+            ctx.BeginFigure(new Point(w * 0.5, 0), isFilled: true, isClosed: true);
+            ctx.QuadraticBezierTo(new Point(w, h * 0.55), new Point(w * 0.5, h), isStroked: false, isSmoothJoin: false);
+            ctx.QuadraticBezierTo(new Point(0, h * 0.55), new Point(w * 0.5, 0), isStroked: false, isSmoothJoin: false);
+        }
+        flameGeometry.Freeze();
+
+        var shape = new System.Windows.Shapes.Path
+        {
+            Data = flameGeometry,
+            Fill = FreezeBrush(flameColors[_rng.Next(flameColors.Length)])
+        };
+
+        double y = height - h * 0.6 - _rng.NextDouble() * (height * 0.32);
+        return Attach(shape, x, y, vx: -6 + _rng.NextDouble() * 12, vy: -42 - _rng.NextDouble() * 36,
+            swayFreq: 2.2 + _rng.NextDouble() * 1.4, swayAmp: 12, spin: 0,
+            baseOpacity: 0.32 + _rng.NextDouble() * 0.38, pulseSpeed: 2.8 + _rng.NextDouble() * 2.0, phase: phase);
+    }
+
+    private Particle CreateFishParticle(double x, double y, double phase, bool swimRight)
+    {
+        Color[] fishColors = _isLight
+            ? [Color.FromArgb(155, 2, 132, 199), Color.FromArgb(150, 249, 115, 22), Color.FromArgb(145, 13, 148, 136), Color.FromArgb(145, 225, 29, 72)]
+            : [Color.FromArgb(165, 56, 189, 248), Color.FromArgb(165, 251, 146, 60), Color.FromArgb(160, 45, 212, 191), Color.FromArgb(160, 251, 113, 133)];
+
+        double len = 22 + _rng.NextDouble() * 16;
+        double h = len * 0.48;
+        var fishGeometry = new StreamGeometry();
+        using (var ctx = fishGeometry.Open())
+        {
+            if (swimRight)
+            {
+                ctx.BeginFigure(new Point(len, h * 0.5), isFilled: true, isClosed: true);
+                ctx.QuadraticBezierTo(new Point(len * 0.55, 0), new Point(len * 0.25, h * 0.5), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(0, 0), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(0, h), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(len * 0.25, h * 0.5), isStroked: false, isSmoothJoin: false);
+                ctx.QuadraticBezierTo(new Point(len * 0.55, h), new Point(len, h * 0.5), isStroked: false, isSmoothJoin: false);
+            }
+            else
+            {
+                ctx.BeginFigure(new Point(0, h * 0.5), isFilled: true, isClosed: true);
+                ctx.QuadraticBezierTo(new Point(len * 0.45, 0), new Point(len * 0.75, h * 0.5), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(len, 0), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(len, h), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(len * 0.75, h * 0.5), isStroked: false, isSmoothJoin: false);
+                ctx.QuadraticBezierTo(new Point(len * 0.45, h), new Point(0, h * 0.5), isStroked: false, isSmoothJoin: false);
+            }
+        }
+        fishGeometry.Freeze();
+
+        var shape = new System.Windows.Shapes.Path
+        {
+            Data = fishGeometry,
+            Fill = FreezeBrush(fishColors[_rng.Next(fishColors.Length)])
+        };
+
+        double speed = 28 + _rng.NextDouble() * 34;
+        return Attach(shape, x, y, vx: swimRight ? speed : -speed, vy: -3 + _rng.NextDouble() * 6,
+            swayFreq: 1.3 + _rng.NextDouble() * 0.8, swayAmp: 6, spin: 0,
+            baseOpacity: 0.35 + _rng.NextDouble() * 0.40, pulseSpeed: 0, phase: phase);
+    }
+
+    private Particle CreateBonsaiLeafParticle(double x, double y, double phase, bool isBlossom)
+    {
+        Color[] palette = isBlossom
+            ? (_isLight
+                ? [Color.FromArgb(175, 236, 72, 153), Color.FromArgb(165, 244, 114, 182)]
+                : [Color.FromArgb(185, 249, 168, 212), Color.FromArgb(175, 244, 114, 182)])
+            : (_isLight
+                ? [Color.FromArgb(165, 21, 128, 61), Color.FromArgb(160, 101, 163, 13)]
+                : [Color.FromArgb(185, 74, 222, 128), Color.FromArgb(175, 163, 230, 53)]);
+
+        double size = 7 + _rng.NextDouble() * 5.5;
+        double half = size * 0.5;
+        var geometry = new StreamGeometry();
+        using (var ctx = geometry.Open())
+        {
+            ctx.BeginFigure(new Point(0, half), isFilled: true, isClosed: true);
+            ctx.QuadraticBezierTo(new Point(half, 0), new Point(size, half), isStroked: false, isSmoothJoin: false);
+            ctx.QuadraticBezierTo(new Point(half, size), new Point(0, half), isStroked: false, isSmoothJoin: false);
+        }
+        geometry.Freeze();
+
+        var shape = new System.Windows.Shapes.Path
+        {
+            Data = geometry,
+            Fill = FreezeBrush(palette[_rng.Next(palette.Length)])
+        };
+
+        return Attach(shape, x, y, vx: 8 + _rng.NextDouble() * 14, vy: 22 + _rng.NextDouble() * 20,
+            swayFreq: 0.9 + _rng.NextDouble() * 0.8, swayAmp: 22, spin: -40 + _rng.NextDouble() * 80,
+            baseOpacity: 0.42 + _rng.NextDouble() * 0.38, pulseSpeed: 0, phase: phase);
     }
 
     private static Particle Attach(

@@ -1,7 +1,7 @@
 <Window x:Class="FlashTest.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FlashTest — Диагностика, ремонт и запись USB-флешек"
+        Title="{DynamicResource S_WindowTitle}"
         Icon="pack://application:,,,/Assets/app.ico"
         Width="1320" Height="910" MinWidth="1040" MinHeight="750"
         WindowStartupLocation="CenterScreen"
@@ -9,6 +9,11 @@
         Foreground="{DynamicResource PrimaryTextBrush}"
         FontFamily="Segoe UI">
     <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Resources/Lang.ru.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
         <!-- Dynamic Liquid Glass Theme Resources (default: Dark) -->
         <SolidColorBrush x:Key="WindowBgBrush" Color="#060A14"/>
         <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F1F5F9"/>
@@ -516,6 +521,7 @@
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Background" Value="Transparent"/>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
     <Grid>
@@ -605,13 +611,13 @@
 
                         <StackPanel x:Name="DrawerBrandTextPanel" Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0">
                             <TextBlock Text="FlashTest" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock Text="USB Диагностика и ISO" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
+                            <TextBlock Text="{DynamicResource S_BrandSubtitle}" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
                         </StackPanel>
 
                         <Button x:Name="ToggleDrawerButton" Grid.Column="2" Width="34" Height="34" Padding="0"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Свернуть / развернуть боковую панель"
+                                ToolTip="{DynamicResource S_DrawerToggleTip}"
                                 Click="ToggleDrawerButton_Click" VerticalAlignment="Center">
                             <Viewbox Width="15" Height="15">
                                 <Canvas Width="24" Height="24">
@@ -622,7 +628,7 @@
                     </Grid>
 
                     <!-- Drawer Section Label -->
-                    <TextBlock x:Name="DrawerNavHeaderText" Grid.Row="1" Text="РАЗДЕЛЫ" FontSize="10.5" FontWeight="Bold"
+                    <TextBlock x:Name="DrawerNavHeaderText" Grid.Row="1" Text="{DynamicResource S_DrawerNavHeader}" FontSize="10.5" FontWeight="Bold"
                                Foreground="{DynamicResource SecondaryTextBrush}" Margin="6,0,0,8"/>
 
                     <!-- Vertical Drawer Items -->
@@ -632,7 +638,7 @@
                                 Background="{DynamicResource ActiveTabBgBrush}"
                                 BorderBrush="{DynamicResource ActiveTabBorderBrush}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Проверка скорости, реальной памяти, битых областей и нарезка живых разделов"
+                                ToolTip="{DynamicResource S_NavDiagnosticsTip}"
                                 Click="TabDiagnosticsButton_Click" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="16" Height="16" VerticalAlignment="Center">
@@ -640,14 +646,14 @@
                                         <Path x:Name="DiagnosticsNavIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                     </Canvas>
                                 </Viewbox>
-                                <TextBlock x:Name="NavDiagnosticsLabel" Text="Проверка и разделы" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavDiagnosticsLabel" Text="{DynamicResource S_NavDiagnostics}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="TabDownloadsButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Скачать образы Windows 10/11 (Microsoft и @WinISO_bot), сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy"
+                                ToolTip="{DynamicResource S_NavDownloadsTip}"
                                 Click="TabDownloadsButton_Click" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="16" Height="16" VerticalAlignment="Center">
@@ -655,14 +661,14 @@
                                         <Path x:Name="DownloadsNavIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                     </Canvas>
                                 </Viewbox>
-                                <TextBlock x:Name="NavDownloadsLabel" Text="Центр загрузок" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavDownloadsLabel" Text="{DynamicResource S_NavDownloads}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="TabThemesButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Темы Liquid Glass: базовая тема, времена года с живой погодой, авторские темы и выбор светлого/тёмного режима"
+                                ToolTip="{DynamicResource S_NavThemesTip}"
                                 Click="TabThemesButton_Click">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="16" Height="16" VerticalAlignment="Center">
@@ -670,18 +676,18 @@
                                         <Path x:Name="ThemesNavIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                     </Canvas>
                                 </Viewbox>
-                                <TextBlock x:Name="NavThemesLabel" Text="Темы" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="NavThemesLabel" Text="{DynamicResource S_NavThemes}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Button>
                     </StackPanel>
 
-                    <!-- Drawer Footer: Temperature & Theme Toggle -->
+                    <!-- Drawer Footer: Temperature, Language & Theme Toggle -->
                     <StackPanel Grid.Row="3" Margin="0,12,0,0">
                         <Border Background="{DynamicResource GlassInnerBackground}"
                                 BorderBrush="{DynamicResource GlassInnerBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,0,8"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Температура накопителя (если контроллер флешки или USB-SSD передаёт данные термодатчика)">
+                                ToolTip="{DynamicResource S_TempTooltip}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
@@ -700,21 +706,36 @@
                                     <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Border.ToolTip>
                                         <TextBlock TextWrapping="Wrap">
-                                            <Run Text="Температура накопителя" FontWeight="Bold" Foreground="#38BDF8"/>
+                                            <Run x:Name="RunTempTitle" Text="Температура накопителя" FontWeight="Bold" Foreground="#38BDF8"/>
                                             <LineBreak/>
-                                            <Run Text="Показывается в реальном времени, если контроллер вашей флешки или USB-SSD имеет встроенный термодатчик (S.M.A.R.T. / NVMe / UASP)."/>
+                                            <Run x:Name="RunTempBody1" Text="Показывается в реальном времени, если контроллер вашей флешки или USB-SSD имеет встроенный термодатчик (S.M.A.R.T. / NVMe / UASP)."/>
                                             <LineBreak/>
-                                            <Run Text="Большинство обычных недорогих флешек аппаратно не передают температуру в Windows — тогда отображается «Н/Д (нет датчика)»."/>
+                                            <Run x:Name="RunTempBody2" Text="Большинство обычных недорогих флешек аппаратно не передают температуру в Windows — тогда отображается «Н/Д (нет датчика)»."/>
                                         </TextBlock>
                                     </Border.ToolTip>
                                 </Border>
                             </Grid>
                         </Border>
 
+                        <Button x:Name="LanguageToggleButton" Height="36" Margin="0,0,0,8"
+                                Style="{StaticResource SecondaryButton}"
+                                ToolTipService.InitialShowDelay="0"
+                                ToolTip="{DynamicResource S_LanguageToggleTip}"
+                                Click="LanguageToggleButton_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="15" Height="15" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path x:Name="LanguageToggleIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock x:Name="LanguageDrawerLabel" Text="Авто (RU)" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
                         <Button x:Name="ThemeToggleButton" Height="40"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Переключить тёмную и светлую Liquid Glass тему"
+                                ToolTip="{DynamicResource S_ThemeToggleTip}"
                                 Click="ThemeToggleButton_Click">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Viewbox Width="15" Height="15" VerticalAlignment="Center">
@@ -747,14 +768,14 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="USB-накопитель (ручной выбор):" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{DynamicResource S_DriveLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <Border Style="{StaticResource HelpBadgeStyle}">
                                 <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Border.ToolTip>
                                     <TextBlock TextWrapping="Wrap">
-                                        <Run Text="Безопасный ручной выбор" FontWeight="Bold" Foreground="#10B981"/>
+                                        <Run x:Name="RunDriveHelpTitle" Text="Безопасный ручной выбор" FontWeight="Bold" Foreground="#10B981"/>
                                         <LineBreak/>
-                                        <Run Text="Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную."/>
+                                        <Run x:Name="RunDriveHelpBody" Text="Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную."/>
                                     </TextBlock>
                                 </Border.ToolTip>
                             </Border>
@@ -766,12 +787,12 @@
                                   SelectionChanged="DriveComboBox_SelectionChanged"
                                   Margin="0,0,10,0"/>
 
-                        <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="Обновить список"
+                        <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="{DynamicResource S_RefreshListBtn}"
                                 Style="{StaticResource SecondaryButton}"
                                 Click="RefreshDrivesButton_Click" Margin="0,0,12,0"/>
 
                         <TextBlock x:Name="DriveNoticeText" Grid.Column="3"
-                                   Text="Выберите флешку вручную"
+                                   Text="{DynamicResource S_DriveNoticeDefault}"
                                    VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                     </Grid>
                 </Border>
@@ -803,24 +824,24 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
-                            <TextBlock Text="Режим:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
+                            <TextBlock Text="{DynamicResource S_ModeLabel}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
                             <ComboBox x:Name="ScanModeComboBox" Width="330" Height="32" VerticalContentAlignment="Center"
                                       SelectedIndex="0" Margin="0,0,6,0">
-                                <ComboBoxItem Content="Полная проверка (Запись + Чтение) — стирает данные!" Tag="Full"/>
-                                <ComboBoxItem Content="Только чтение и скорость (безопасно для файлов)" Tag="ReadOnly"/>
+                                <ComboBoxItem Content="{DynamicResource S_ModeFull}" Tag="Full"/>
+                                <ComboBoxItem Content="{DynamicResource S_ModeReadOnly}" Tag="ReadOnly"/>
                             </ComboBox>
                             <Border Style="{StaticResource HelpBadgeStyle}">
                                 <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Border.ToolTip>
                                     <StackPanel>
-                                        <TextBlock Text="Отличие режимов проверки:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{DynamicResource S_ModeHelpTitle}" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
                                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,6">
-                                            <Run Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold" Foreground="#F87171"/>
-                                            <Run Text="записывает уникальные проверочные метки в каждый блок, затем считывает их обратно. Измеряет скорость записи и чтения, находит все битые участки (запись/чтение/данные) и ловит поддельные флешки с перезаписью по кругу. Стирает все файлы на флешке!"/>
+                                            <Run x:Name="RunModeHelp1Title" Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold" Foreground="#F87171"/>
+                                            <Run x:Name="RunModeHelp1Body" Text="записывает уникальные проверочные метки в каждый блок, затем считывает их обратно. Измеряет скорость записи и чтения, находит все битые участки (запись/чтение/данные) и ловит поддельные флешки с перезаписью по кругу. Стирает все файлы на флешке!"/>
                                         </TextBlock>
                                         <TextBlock TextWrapping="Wrap">
-                                            <Run Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
-                                            <Run Text="открывает диск строго на чтение — ваши файлы не трогает. Измеряет скорость чтения и находит нечитаемые блоки, но не может проверить ошибки записи и поддельный объём."/>
+                                            <Run x:Name="RunModeHelp2Title" Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
+                                            <Run x:Name="RunModeHelp2Body" Text="открывает диск строго на чтение — ваши файлы не трогает. Измеряет скорость чтения и находит нечитаемые блоки, но не может проверить ошибки записи и поддельный объём."/>
                                         </TextBlock>
                                     </StackPanel>
                                 </Border.ToolTip>
@@ -828,41 +849,41 @@
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Блок:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
+                            <TextBlock Text="{DynamicResource S_BlockLabel}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
                             <ComboBox x:Name="ChunkSizeComboBox" Width="95" Height="32" VerticalContentAlignment="Center"
                                       SelectedIndex="1" Margin="0,0,6,0">
-                                <ComboBoxItem Content="4 МБ" Tag="4"/>
-                                <ComboBoxItem Content="16 МБ" Tag="16"/>
-                                <ComboBoxItem Content="64 МБ" Tag="64"/>
+                                <ComboBoxItem Content="{DynamicResource S_Block4}" Tag="4"/>
+                                <ComboBoxItem Content="{DynamicResource S_Block16}" Tag="16"/>
+                                <ComboBoxItem Content="{DynamicResource S_Block64}" Tag="64"/>
                             </ComboBox>
                             <Border Style="{StaticResource HelpBadgeStyle}">
                                 <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Border.ToolTip>
                                     <StackPanel>
-                                        <TextBlock Text="На что влияет размер блока:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{DynamicResource S_BlockHelpTitle}" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
                                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                            <Run Text="• 4 МБ — " FontWeight="SemiBold"/>
-                                            <Run Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
+                                            <Run x:Name="RunBlock4Title" Text="• 4 МБ — " FontWeight="SemiBold"/>
+                                            <Run x:Name="RunBlock4Body" Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
                                         </TextBlock>
                                         <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                            <Run Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
-                                            <Run Text="оптимальный баланс между скоростью и точностью."/>
+                                            <Run x:Name="RunBlock16Title" Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
+                                            <Run x:Name="RunBlock16Body" Text="оптимальный баланс между скоростью и точностью."/>
                                         </TextBlock>
                                         <TextBlock TextWrapping="Wrap">
-                                            <Run Text="• 64 МБ — " FontWeight="SemiBold"/>
-                                            <Run Text="быстрее на крупных флешках, но границы битых зон округляются с шагом 64 МБ."/>
+                                            <Run x:Name="RunBlock64Title" Text="• 64 МБ — " FontWeight="SemiBold"/>
+                                            <Run x:Name="RunBlock64Body" Text="быстрее на крупных флешках, но границы битых зон округляются с шагом 64 МБ."/>
                                         </TextBlock>
                                     </StackPanel>
                                 </Border.ToolTip>
                             </Border>
                         </StackPanel>
 
-                        <Button x:Name="StartScanButton" Grid.Column="5" Content="Начать диагностику"
+                        <Button x:Name="StartScanButton" Grid.Column="5" Content="{DynamicResource S_StartScanBtn}"
                                 Style="{StaticResource PrimaryButton}"
                                 IsEnabled="False"
                                 Click="StartScanButton_Click" Margin="0,0,8,0"/>
 
-                        <Button x:Name="StopScanButton" Grid.Column="6" Content="Остановить"
+                        <Button x:Name="StopScanButton" Grid.Column="6" Content="{DynamicResource S_StopScanBtn}"
                                 Style="{StaticResource DangerButton}"
                                 IsEnabled="False"
                                 Click="StopScanButton_Click"/>
@@ -882,7 +903,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold"/>
+                                <TextBlock x:Name="StatusTextBlock" Text="{DynamicResource S_StatusWaitingDisk}" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="LiveStatsTextBlock" Grid.Column="1" Text="" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                             </Grid>
                             <ProgressBar x:Name="ScanProgressBar" Style="{StaticResource GlassProgressBar}"
@@ -900,26 +921,26 @@
                 <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,10">
                     <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
                         <StackPanel>
-                            <TextBlock Text="Реальная память / Заявлено" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock Text="{DynamicResource S_KpiCapacity}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                             <TextBlock x:Name="CapacityValueText" Text="— / —" FontSize="19" FontWeight="Bold" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
                         <StackPanel>
-                            <TextBlock Text="Скорость записи (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock Text="{DynamicResource S_KpiWriteSpeed}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                             <TextBlock x:Name="WriteSpeedText" Text="— МБ/с" FontSize="19" FontWeight="Bold" Foreground="#0EA5E9" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
                         <StackPanel>
-                            <TextBlock Text="Скорость чтения (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock Text="{DynamicResource S_KpiReadSpeed}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
                             <TextBlock x:Name="ReadSpeedText" Text="— МБ/с" FontSize="19" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="Диагноз накопителя" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                            <TextBlock x:Name="VerdictText" Text="Не проверено" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock Text="{DynamicResource S_KpiVerdict}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock x:Name="VerdictText" Text="{DynamicResource S_VerdictNotChecked}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -955,7 +976,7 @@
                                     <RowDefinition Height="*"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Карта блоков памяти (от 0 ГБ до конца)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock Text="{DynamicResource S_BlockMapTitle}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                 <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
                                         BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" Padding="6">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -976,13 +997,13 @@
                                 </Border>
                                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
                                     <Border Width="12" Height="12" Background="#38BDF8" CornerRadius="3" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Записано" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                    <TextBlock Text="{DynamicResource S_LegendWritten}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
                                     <Border Width="12" Height="12" Background="#10B981" CornerRadius="3" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Живой" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                    <TextBlock Text="{DynamicResource S_LegendHealthy}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
                                     <Border Width="12" Height="12" Background="#EF4444" CornerRadius="3" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Битый" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                    <TextBlock Text="{DynamicResource S_LegendBad}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
                                     <Border Width="12" Height="12" Background="#F59E0B" CornerRadius="3" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Поддельный объём" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11"/>
+                                    <TextBlock Text="{DynamicResource S_LegendFake}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -994,9 +1015,9 @@
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <TextBlock Text="График скорости по объёму (МБ/с)" FontWeight="SemiBold" Margin="0,0,18,0"/>
-                                    <TextBlock Text="■ Запись" Foreground="#0EA5E9" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                    <TextBlock Text="■ Чтение" Foreground="#10B981" FontSize="12" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_SpeedChartTitle}" FontWeight="SemiBold" Margin="0,0,18,0"/>
+                                    <TextBlock Text="{DynamicResource S_ChartWrite}" Foreground="#0EA5E9" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_ChartRead}" Foreground="#10B981" FontSize="12" VerticalAlignment="Center"/>
                                 </StackPanel>
                                 <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
                                         BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
@@ -1021,14 +1042,14 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Карта разделов (с какого по какой ГБ живые и битые)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock Text="{DynamicResource S_RangesTitle}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                 <DataGrid x:Name="RangesDataGrid" Grid.Row="1">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="От (ГБ)" Binding="{Binding StartGBText}" Width="68"/>
-                                        <DataGridTextColumn Header="До (ГБ)" Binding="{Binding EndGBText}" Width="68"/>
-                                        <DataGridTextColumn Header="Объём" Binding="{Binding LengthGBText}" Width="74"/>
-                                        <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
-                                        <DataGridTextColumn Header="Детали" Binding="{Binding Details}" Width="*"/>
+                                        <DataGridTextColumn x:Name="ColFromGb" Header="От (ГБ)" Binding="{Binding StartGBText}" Width="68"/>
+                                        <DataGridTextColumn x:Name="ColToGb" Header="До (ГБ)" Binding="{Binding EndGBText}" Width="68"/>
+                                        <DataGridTextColumn x:Name="ColSize" Header="Объём" Binding="{Binding LengthGBText}" Width="74"/>
+                                        <DataGridTextColumn x:Name="ColState" Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
+                                        <DataGridTextColumn x:Name="ColDetails" Header="Детали" Binding="{Binding Details}" Width="*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </Grid>
@@ -1040,7 +1061,7 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Журнал диагностики (события в реальном времени)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <TextBlock Text="{DynamicResource S_LogTitle}" FontWeight="SemiBold" Margin="0,0,0,8"/>
                                 <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
                                         BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9">
                                     <TextBox x:Name="DiagnosticLogBox"
@@ -1069,38 +1090,38 @@
 
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Text="4. Сборка живых участков в разделы:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{DynamicResource S_PartitionTitle}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <Border Style="{StaticResource HelpBadgeStyle}">
                                     <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     <Border.ToolTip>
                                         <TextBlock TextWrapping="Wrap">
-                                            <Run Text="Отрезание битых участков" FontWeight="Bold" Foreground="#38BDF8"/>
+                                            <Run x:Name="RunPartHelpTitle" Text="Отрезание битых участков" FontWeight="Bold" Foreground="#38BDF8"/>
                                             <LineBreak/>
-                                            <Run Text="• «Один самый большой живой раздел» — превращает флешку в один обычный диск, используя лучший исправный участок."/>
+                                            <Run x:Name="RunPartHelp1" Text="• «Один самый большой живой раздел» — превращает флешку в один обычный диск, используя лучший исправный участок."/>
                                             <LineBreak/>
-                                            <Run Text="• «Все живые разделы» — если битая область посередине, создаёт несколько отдельных рабочих дисков вокруг дыры."/>
+                                            <Run x:Name="RunPartHelp2" Text="• «Все живые разделы» — если битая область посередине, создаёт несколько отдельных рабочих дисков вокруг дыры."/>
                                             <LineBreak/>
-                                            <Run Text="• GPT (до 128 разделов) рекомендуется для Windows 10/11; exFAT подходит для файлов больше 4 ГБ."/>
+                                            <Run x:Name="RunPartHelp3" Text="• GPT (до 128 разделов) рекомендуется для Windows 10/11; exFAT подходит для файлов больше 4 ГБ."/>
                                         </TextBlock>
                                     </Border.ToolTip>
                                 </Border>
                             </StackPanel>
-                            <RadioButton x:Name="SingleLargestRadio" Content="Один самый большой живой раздел"
+                            <RadioButton x:Name="SingleLargestRadio" Content="{DynamicResource S_RadioSingle}"
                                          Foreground="{DynamicResource PrimaryTextBrush}" IsChecked="True" Margin="0,0,0,5"
                                          Checked="PartitionOptionChanged"/>
-                            <RadioButton x:Name="AllHealthyRadio" Content="Все живые разделы (отдельными томами)"
+                            <RadioButton x:Name="AllHealthyRadio" Content="{DynamicResource S_RadioAll}"
                                          Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,9"
                                          Checked="PartitionOptionChanged"/>
 
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="Таблица:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{DynamicResource S_TableLabel}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ComboBox x:Name="TableStyleComboBox" Width="100" Height="30" SelectedIndex="0"
                                           SelectionChanged="PartitionOptionChanged" Margin="0,0,12,0">
                                     <ComboBoxItem Content="GPT" Tag="GPT"/>
                                     <ComboBoxItem Content="MBR" Tag="MBR"/>
                                 </ComboBox>
 
-                                <TextBlock Text="ФС:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{DynamicResource S_FsLabel}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ComboBox x:Name="FileSystemComboBox" Width="95" Height="30" SelectedIndex="0"
                                           SelectionChanged="PartitionOptionChanged">
                                     <ComboBoxItem Content="exFAT" Tag="EXFAT"/>
@@ -1116,15 +1137,15 @@
                                 <RowDefinition Height="90"/>
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Предпросмотр создаваемых разделов:" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,0,4"/>
+                            <TextBlock Text="{DynamicResource S_PreviewPartitionsTitle}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,0,4"/>
                             <DataGrid x:Name="PlannedPartitionsGrid" Grid.Row="1">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="35"/>
-                                    <DataGridTextColumn Header="Метка" Binding="{Binding Label}" Width="90"/>
-                                    <DataGridTextColumn Header="Начало (ГБ)" Binding="{Binding OffsetGBText}" Width="95"/>
-                                    <DataGridTextColumn Header="Конец (ГБ)" Binding="{Binding EndGBText}" Width="95"/>
-                                    <DataGridTextColumn Header="Размер (ГБ)" Binding="{Binding SizeGBText}" Width="95"/>
-                                    <DataGridTextColumn Header="ФС" Binding="{Binding FileSystemText}" Width="*"/>
+                                    <DataGridTextColumn x:Name="ColLabel" Header="Метка" Binding="{Binding Label}" Width="90"/>
+                                    <DataGridTextColumn x:Name="ColStartGb" Header="Начало (ГБ)" Binding="{Binding OffsetGBText}" Width="95"/>
+                                    <DataGridTextColumn x:Name="ColEndGb" Header="Конец (ГБ)" Binding="{Binding EndGBText}" Width="95"/>
+                                    <DataGridTextColumn x:Name="ColSizeGb" Header="Размер (ГБ)" Binding="{Binding SizeGBText}" Width="95"/>
+                                    <DataGridTextColumn x:Name="ColFs" Header="ФС" Binding="{Binding FileSystemText}" Width="*"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                             <TextBlock x:Name="PartitionWarningText" Grid.Row="2" Foreground="#D97706" FontSize="11"
@@ -1133,7 +1154,7 @@
 
                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
                             <Button x:Name="ApplyPartitionsButton"
-                                    Content="Создать разделы&#x0a;и отформатировать"
+                                    Content="{DynamicResource S_ApplyPartitionsBtn}"
                                     Style="{StaticResource DangerButton}"
                                     Width="190" Height="56"
                                     IsEnabled="False"
@@ -1162,14 +1183,14 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,16,0">
                             <TextBlock x:Name="DownloadSafetyTitleText"
-                                       Text="Перед установкой ISO / Media Creation Tool проверьте флешку полностью"
+                                       Text="{DynamicResource S_SafetyBannerTitleDefault}"
                                        FontWeight="Bold" FontSize="13.5" Margin="0,0,0,3"/>
                             <TextBlock x:Name="DownloadSafetyBodyText"
-                                       Text="Если флешка ещё не прошла полную проверку, образ или установщик Windows может записаться на битые участки."
+                                       Text="{DynamicResource S_SafetyBannerBodyDefault}"
                                        Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
                         <Button x:Name="GoToDiagnosticsButton" Grid.Column="1"
-                                Content="Проверить флешку →"
+                                Content="{DynamicResource S_GoToCheckBtn}"
                                 Style="{StaticResource SecondaryButton}"
                                 VerticalAlignment="Center"
                                 Click="GoToDiagnosticsButton_Click"/>
@@ -1187,13 +1208,13 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Категория:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                            <Button x:Name="FilterAllBtn" Content="Все" Style="{StaticResource NavTabButton}"
+                            <TextBlock Text="{DynamicResource S_CategoryLabel}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button x:Name="FilterAllBtn" Content="{DynamicResource S_FilterAll}" Style="{StaticResource NavTabButton}"
                                     Background="{DynamicResource ActiveTabBgBrush}" BorderBrush="{DynamicResource ActiveTabBorderBrush}"
                                     Click="DownloadFilter_Click" Tag="All" Margin="0,0,6,0"/>
                             <Button x:Name="FilterWindowsBtn" Content="Windows" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="WindowsIso" Margin="0,0,6,0"/>
-                            <Button x:Name="FilterOvgorskiyBtn" Content="Сборки OVGorskiy" Style="{StaticResource NavTabButton}"
+                            <Button x:Name="FilterOvgorskiyBtn" Content="{DynamicResource S_FilterOvgorskiy}" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="OvgorskiyBuilds" Margin="0,0,6,0"/>
                             <Button x:Name="FilterUbuntuBtn" Content="Ubuntu" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="UbuntuIso" Margin="0,0,6,0"/>
@@ -1201,11 +1222,11 @@
                                     Click="DownloadFilter_Click" Tag="FlashUtility"/>
                         </StackPanel>
 
-                        <Button x:Name="RefreshOvgorskiyButton" Grid.Column="2" Content="🔄 Обновить ovgorskiy.ru"
+                        <Button x:Name="RefreshOvgorskiyButton" Grid.Column="2" Content="{DynamicResource S_RefreshOvgBtn}"
                                 Style="{StaticResource SecondaryButton}"
                                 Click="RefreshOvgorskiyButton_Click" Margin="0,0,8,0"/>
 
-                        <Button Grid.Column="3" Content="Папка загрузок" Style="{StaticResource SecondaryButton}"
+                        <Button Grid.Column="3" Content="{DynamicResource S_OpenDownloadsBtn}" Style="{StaticResource SecondaryButton}"
                                 Click="OpenDownloadsFolderButton_Click"/>
                     </Grid>
                 </Border>
@@ -1251,10 +1272,10 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                            <TextBlock x:Name="DownloadStatusText" Text="Выберите образ или утилиту выше для загрузки." FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="DownloadStatusText" Text="{DynamicResource S_DownloadStatusDefault}" FontWeight="SemiBold" Margin="0,0,0,6"/>
                             <ProgressBar x:Name="DownloadProgressBar" Style="{StaticResource GlassProgressBar}" Minimum="0" Maximum="100" Value="0"/>
                         </StackPanel>
-                        <Button x:Name="CancelDownloadButton" Grid.Column="1" Content="Отменить загрузку"
+                        <Button x:Name="CancelDownloadButton" Grid.Column="1" Content="{DynamicResource S_CancelDownloadBtn}"
                                 Style="{StaticResource DangerButton}" IsEnabled="False"
                                 Click="CancelDownloadButton_Click" VerticalAlignment="Center"/>
                     </Grid>
@@ -1268,38 +1289,62 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Header + Polarity & Animation Controls -->
+                    <!-- Header + Polarity, Language & Animation Controls -->
                     <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                         <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Viewbox Width="19" Height="19" VerticalAlignment="Center" Margin="0,0,8,0">
-                                        <Canvas Width="24" Height="24">
-                                            <Path x:Name="ThemesHeaderIconPath" Style="{StaticResource NavVectorIconStyle}"/>
-                                        </Canvas>
-                                    </Viewbox>
-                                    <TextBlock Text="Темы оформления и живая погода" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
-                                    <Border Style="{StaticResource HelpBadgeStyle}" Margin="8,0,0,0"
-                                            ToolTip="Выберите стиль Liquid Glass: классическую тему FlashTest, одно из 4 времён года с живой анимацией погоды или авторскую палитру. Для ЛЮБОЙ темы можно отдельно включить светлую или тёмную версию.">
-                                        <TextBlock Text="?" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource SecondaryTextBrush}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Viewbox Width="19" Height="19" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <Canvas Width="24" Height="24">
+                                                <Path x:Name="ThemesHeaderIconPath" Style="{StaticResource NavVectorIconStyle}"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                        <TextBlock Text="{DynamicResource S_ThemesTitle}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        <Border Style="{StaticResource HelpBadgeStyle}" Margin="8,0,0,0"
+                                                ToolTip="{DynamicResource S_ThemesHelpTip}">
+                                            <TextBlock Text="?" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource SecondaryTextBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ActiveThemeSummaryText"
+                                               Text="Активна: Жидкое стекло · Тёмная версия"
+                                               Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontSize="12.5" Margin="0,4,0,0"/>
                                 </StackPanel>
-                                <TextBlock x:Name="ActiveThemeSummaryText"
-                                           Text="Активна: Жидкое стекло · Тёмная версия"
-                                           Foreground="{DynamicResource SecondaryTextBrush}"
-                                           FontSize="12.5" Margin="0,4,0,0"/>
-                            </StackPanel>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Background="{DynamicResource GlassInnerBackground}"
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource S_LanguageLabel}" Foreground="{DynamicResource SecondaryTextBrush}"
+                                               FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="LanguageComboBox" Width="168" Height="32" VerticalContentAlignment="Center"
+                                              SelectionChanged="LanguageComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="{DynamicResource S_LangAuto}" Tag="auto"/>
+                                        <ComboBoxItem Content="{DynamicResource S_LangRu}" Tag="ru"/>
+                                        <ComboBoxItem Content="{DynamicResource S_LangEn}" Tag="en"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Grid.Column="0" Background="{DynamicResource GlassInnerBackground}"
                                         BorderBrush="{DynamicResource GlassInnerBorder}"
-                                        BorderThickness="1" CornerRadius="10" Padding="4" Margin="0,0,14,0">
+                                        BorderThickness="1" CornerRadius="10" Padding="4">
                                     <StackPanel Orientation="Horizontal">
                                         <Button x:Name="PolarityDarkButton"
                                                 Style="{StaticResource SecondaryButton}" Height="32" Padding="12,4"
@@ -1312,7 +1357,7 @@
                                                         <Path x:Name="PolarityDarkIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                                     </Canvas>
                                                 </Viewbox>
-                                                <TextBlock Text="Тёмная версия" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{DynamicResource S_PolarityDarkBtn}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                         <Button x:Name="PolarityLightButton"
@@ -1324,25 +1369,25 @@
                                                         <Path x:Name="PolarityLightIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                                     </Canvas>
                                                 </Viewbox>
-                                                <TextBlock Text="Светлая версия" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{DynamicResource S_PolarityLightBtn}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
                                 </Border>
 
-                                <CheckBox x:Name="WeatherAnimationCheckBox" IsChecked="True"
-                                          Content="Анимация погоды и сфер"
+                                <CheckBox x:Name="WeatherAnimationCheckBox" Grid.Column="2" IsChecked="True"
+                                          Content="{DynamicResource S_WeatherAnimLabel}"
                                           VerticalAlignment="Center"
                                           Checked="WeatherAnimationCheckBox_Changed"
                                           Unchecked="WeatherAnimationCheckBox_Changed"/>
-                            </StackPanel>
+                            </Grid>
                         </Grid>
                     </Border>
 
                     <!-- Category Filter Bar -->
                     <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="12,9" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Категория:" Foreground="{DynamicResource SecondaryTextBrush}"
+                            <TextBlock Text="{DynamicResource S_CategoryLabel}" Foreground="{DynamicResource SecondaryTextBrush}"
                                        FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <Button x:Name="ThemeFilterAllButton" Style="{StaticResource SecondaryButton}"
                                     Click="ThemeFilterButton_Click" Tag="All" Margin="0,0,8,0">
@@ -1352,7 +1397,7 @@
                                             <Path x:Name="FilterAllIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                         </Canvas>
                                     </Viewbox>
-                                    <TextBlock Text="Все темы (10)" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_ThemeFilterAll}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button x:Name="ThemeFilterSeasonsButton" Style="{StaticResource SecondaryButton}"
@@ -1363,7 +1408,7 @@
                                             <Path x:Name="FilterSeasonsIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                         </Canvas>
                                     </Viewbox>
-                                    <TextBlock Text="Времена года (4)" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_ThemeFilterSeasons}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button x:Name="ThemeFilterCustomButton" Style="{StaticResource SecondaryButton}"
@@ -1374,7 +1419,7 @@
                                             <Path x:Name="FilterCustomIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                         </Canvas>
                                     </Viewbox>
-                                    <TextBlock Text="Авторские (5)" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_ThemeFilterCustom}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                             <Button x:Name="ThemeFilterBaseButton" Style="{StaticResource SecondaryButton}"
@@ -1385,7 +1430,7 @@
                                             <Path x:Name="FilterBaseIconPath" Style="{StaticResource NavVectorIconStyle}"/>
                                         </Canvas>
                                     </Viewbox>
-                                    <TextBlock Text="Базовая (1)" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{DynamicResource S_ThemeFilterBase}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -1461,7 +1506,7 @@
                                                             Background="{DynamicResource ActiveTabBgBrush}"
                                                             BorderBrush="{DynamicResource ActiveTabBorderBrush}"
                                                             BorderThickness="1" CornerRadius="8" Padding="8,3">
-                                                        <TextBlock Text="Активна" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                        <TextBlock Text="{DynamicResource S_ThemeActiveBadge}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                                                     </Border>
                                                 </Grid>
 

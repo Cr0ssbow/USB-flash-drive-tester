@@ -1,3 +1,5 @@
+using FlashTest.Core.Localization;
+
 namespace FlashTest.Core.Models;
 
 public sealed record PhysicalDriveInfo(
@@ -16,11 +18,13 @@ public sealed record PhysicalDriveInfo(
 
     public string LettersDisplay => DriveLetters.Count > 0
         ? string.Join(", ", DriveLetters)
-        : "Без буквы";
+        : CoreLocalization.T("Без буквы", "No letter");
 
     public double SizeGB => SizeBytes / (1024.0 * 1024.0 * 1024.0);
 
     public string DisplayName =>
-        $"[Диск {DiskNumber}] {Model} ({LettersDisplay}) — {SizeGB:F2} ГБ [{BusTypeName}]";
+        CoreLocalization.T(
+            $"[Диск {DiskNumber}] {Model} ({LettersDisplay}) — {SizeGB:F2} ГБ [{BusTypeName}]",
+            $"[Disk {DiskNumber}] {Model} ({LettersDisplay}) — {SizeGB:F2} GB [{BusTypeName}]");
 }
 

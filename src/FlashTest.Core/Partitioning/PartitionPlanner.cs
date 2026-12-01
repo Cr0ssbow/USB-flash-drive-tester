@@ -1,4 +1,5 @@
 using FlashTest.Core.Diagnostics;
+using FlashTest.Core.Localization;
 
 namespace FlashTest.Core.Partitioning;
 
@@ -30,12 +31,16 @@ public static class PartitionPlanner
 
         if (options.TableStyle == PartitionTableStyle.Mbr && diskSizeBytes > MbrMaxBytes)
         {
-            warnings.Add("MBR поддерживает максимум 2 ТБ; область выше 2 ТБ недоступна. Рекомендуется GPT.");
+            warnings.Add(CoreLocalization.T(
+                "MBR поддерживает максимум 2 ТБ; область выше 2 ТБ недоступна. Рекомендуется GPT.",
+                "MBR supports up to 2 TB; space above 2 TB is unavailable. GPT is recommended."));
         }
 
         if (usableEnd <= usableStart)
         {
-            warnings.Add("Недостаточно места на диске для создания таблицы разделов.");
+            warnings.Add(CoreLocalization.T(
+                "Недостаточно места на диске для создания таблицы разделов.",
+                "Insufficient disk space to create a partition table."));
             return new PartitionPlan(options.TableStyle, [], warnings);
         }
 
@@ -68,8 +73,10 @@ public static class PartitionPlanner
 
         if (candidates.Count == 0)
         {
-            warnings.Add("Не найдено ни одного живого участка достаточного размера (минимум " +
-                         $"{options.MinimumPartitionSizeBytes / (1024.0 * 1024.0):F0} МБ).");
+            double minMb = options.MinimumPartitionSizeBytes / (1024.0 * 1024.0);
+            warnings.Add(CoreLocalization.T(
+                $"Не найдено ни одного живого участка достаточного размера (минимум {minMb:F0} МБ).",
+                $"No healthy region of sufficient size found (minimum {minMb:F0} MB)."));
             return new PartitionPlan(options.TableStyle, [], warnings);
         }
 
@@ -84,7 +91,9 @@ public static class PartitionPlanner
             selected = candidates.OrderBy(c => c.Offset).ToList();
             if (options.TableStyle == PartitionTableStyle.Mbr && selected.Count > 4)
             {
-                warnings.Add($"MBR допускает максимум 4 основных раздела: из {selected.Count} живых участков выбраны 4 самых крупных. Для всех участков выберите GPT.");
+                warnings.Add(CoreLocalization.T(
+                    $"MBR допускает максимум 4 основных раздела: из {selected.Count} живых участков выбраны 4 самых крупных. Для всех участков выберите GPT.",
+                    $"MBR supports up to 4 primary partitions: selected the 4 largest of {selected.Count} regions. Choose GPT for all regions."));
                 selected = selected
                     .OrderByDescending(c => c.Size)
                     .Take(4)
@@ -93,7 +102,9 @@ public static class PartitionPlanner
             }
             else if (options.TableStyle == PartitionTableStyle.Gpt && selected.Count > 128)
             {
-                warnings.Add($"GPT допускает максимум 128 разделов: выбраны 128 самых крупных участков.");
+                warnings.Add(CoreLocalization.T(
+                    "GPT допускает максимум 128 разделов: выбраны 128 самых крупных участков.",
+                    "GPT supports up to 128 partitions: selected the 128 largest regions."));
                 selected = selected
                     .OrderByDescending(c => c.Size)
                     .Take(128)
@@ -109,7 +120,10 @@ public static class PartitionPlanner
             var fs = options.FileSystem;
             if (fs == FileSystemKind.Fat32 && size > Fat32WindowsMaxBytes)
             {
-                warnings.Add($"Раздел #{i + 1} ({size / (1024.0 * 1024.0 * 1024.0):F2} ГБ) превышает лимит FAT32 в 32 ГБ для штатного форматирования Windows; выберите exFAT или NTFS.");
+                double sizeGb = size / (1024.0 * 1024.0 * 1024.0);
+                warnings.Add(CoreLocalization.T(
+                    $"Раздел #{i + 1} ({sizeGb:F2} ГБ) превышает лимит FAT32 в 32 ГБ для штатного форматирования Windows; выберите exFAT или NTFS.",
+                    $"Partition #{i + 1} ({sizeGb:F2} GB) exceeds Windows' 32 GB FAT32 format limit; choose exFAT or NTFS."));
             }
 
             string label = selected.Count == 1 ? "FLASH_OK" : $"FLASH_{i + 1}";

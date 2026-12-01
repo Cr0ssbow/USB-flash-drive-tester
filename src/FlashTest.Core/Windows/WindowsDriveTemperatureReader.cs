@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using FlashTest.Core.Localization;
 using FlashTest.Core.Models;
 
 namespace FlashTest.Core.Windows;
@@ -25,7 +26,7 @@ public static class WindowsDriveTemperatureReader
         ArgumentNullException.ThrowIfNull(drive);
         if (!drive.IsSafeFlashTarget)
         {
-            return new DriveTemperatureReading(false, null, null, null, "Н/Д");
+            return new DriveTemperatureReading(false, null, null, null, CoreLocalization.T("Н/Д", "N/A"));
         }
 
         using var handle = Win32Native.CreateFileW(
@@ -39,7 +40,7 @@ public static class WindowsDriveTemperatureReader
 
         if (handle.IsInvalid)
         {
-            return new DriveTemperatureReading(false, null, null, null, "Н/Д (нет доступа)");
+            return new DriveTemperatureReading(false, null, null, null, CoreLocalization.T("Н/Д (нет доступа)", "N/A (no access)"));
         }
 
         var query = new Win32Native.STORAGE_PROPERTY_QUERY
@@ -66,7 +67,7 @@ public static class WindowsDriveTemperatureReader
                     out uint returned,
                     IntPtr.Zero) || returned < 28)
             {
-                return new DriveTemperatureReading(false, null, null, null, "Н/Д (нет датчика)");
+                return new DriveTemperatureReading(false, null, null, null, CoreLocalization.T("Н/Д (нет датчика)", "N/A (no sensor)"));
             }
 
             byte[] raw = new byte[returned];
@@ -87,13 +88,13 @@ public static class WindowsDriveTemperatureReader
         // 12: InfoCount (2), 14..23: Reserved, 24..: STORAGE_TEMPERATURE_INFO[0] (Temperature at +2 = offset 26)
         if (raw.Length < 28)
         {
-            return new DriveTemperatureReading(false, null, null, null, "Н/Д (нет датчика)");
+            return new DriveTemperatureReading(false, null, null, null, CoreLocalization.T("Н/Д (нет датчика)", "N/A (no sensor)"));
         }
 
         ushort infoCount = BinaryPrimitives.ReadUInt16LittleEndian(raw.Slice(12, 2));
         if (infoCount == 0)
         {
-            return new DriveTemperatureReading(false, null, null, null, "Н/Д (нет датчика)");
+            return new DriveTemperatureReading(false, null, null, null, CoreLocalization.T("Н/Д (нет датчика)", "N/A (no sensor)"));
         }
 
         short critical = BinaryPrimitives.ReadInt16LittleEndian(raw.Slice(8, 2));
@@ -103,13 +104,13 @@ public static class WindowsDriveTemperatureReader
         // 0x8000 (short.MinValue) or extreme sentinel values mean sensor unsupported
         if (temp == short.MinValue || temp < -40 || temp > 150)
         {
-            return new DriveTemperatureReading(false, null, null, null, "Н/Д (нет датчика)");
+            return new DriveTemperatureReading(false, null, null, null, CoreLocalization.T("Н/Д (нет датчика)", "N/A (no sensor)"));
         }
 
         int? warnC = warning is > 0 and < 150 ? warning : null;
         int? critC = critical is > 0 and < 150 ? critical : null;
         string status = warnC.HasValue && temp >= warnC.Value
-            ? $"{temp} °C (нагрев!)"
+            ? CoreLocalization.T($"{temp} °C (нагрев!)", $"{temp} °C (hot!)")
             : $"{temp} °C";
 
         return new DriveTemperatureReading(true, temp, warnC, critC, status);

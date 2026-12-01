@@ -28,6 +28,10 @@ internal static class ThemeVectorIcons
     public static Geometry Cosmos { get; } = Parse("M 12,7.2 A 4.8,4.8 0 1 0 12,16.8 A 4.8,4.8 0 1 0 12,7.2 M 3,15 C 7.5,11 16.5,11 21,9 M 18.5,4.5 V 6.5 M 17.5,5.5 H 19.5");
     public static Geometry Waves { get; } = Parse("M 3,9.5 C 6,7 9,12 12,9.5 C 15,7 18,12 21,9.5 M 3,15 C 6,12.5 9,17.5 12,15 C 15,12.5 18,17.5 21,15");
     public static Geometry Flame { get; } = Parse("M 12.5,3 C 12.5,3 18,7.8 18,13.5 A 6,6 0 0 1 6,13.5 C 6,10.6 7.8,8.4 9.2,7.2 C 9.2,9.4 10.4,10.5 11.4,10.5 C 12.6,10.5 12.5,7.2 12.5,3 Z");
+    public static Geometry Fireplace { get; } = Parse("M 4,20 H 20 M 6,20 V 11 A 6,6 0 0 1 18,11 V 20 M 12.2,9 C 12.2,9 15.2,12 15.2,15 A 3.2,3.2 0 0 1 8.8,15 C 8.8,13 10.4,11 12.2,9 Z");
+    public static Geometry Fish { get; } = Parse("M 3.5,12 C 7,7.5 13,7.5 16.5,12 C 13,16.5 7,16.5 3.5,12 Z M 16.5,12 L 20.5,8.5 V 15.5 Z M 7.2,11.2 A 0.7,0.7 0 1 0 7.2,11.21");
+    public static Geometry Bonsai { get; } = Parse("M 6,19 H 18 L 16.8,21 H 7.2 Z M 12,19 C 12,15 10,13 12,10.5 M 6.5,10.5 A 3.4,2.8 0 1 1 11,7 A 3.8,3.2 0 1 1 17.5,10.8 A 2.8,2.4 0 1 1 6.5,10.5 Z");
+    public static Geometry Translate { get; } = Parse("M 3,6 H 13 M 8,4 V 6 C 8,9.8 5.8,12.5 3.5,14 M 5,9 C 6,10.8 8,12.5 10.5,13.6 M 13.5,20 L 17,11 L 20.5,20 M 14.7,17.2 H 19.3");
 
     public static Geometry GetWeatherIcon(WeatherEffectKind kind) => kind switch
     {
@@ -41,6 +45,9 @@ internal static class ThemeVectorIcons
         WeatherEffectKind.CosmicStars => Cosmos,
         WeatherEffectKind.OceanBubbles => Waves,
         WeatherEffectKind.Embers => Flame,
+        WeatherEffectKind.Fireplace => Fireplace,
+        WeatherEffectKind.Aquarium => Fish,
+        WeatherEffectKind.Bonsai => Bonsai,
         _ => Crystal
     };
 
@@ -51,3 +58,4 @@ internal static class ThemeVectorIcons
         return geometry;
     }
 }
+

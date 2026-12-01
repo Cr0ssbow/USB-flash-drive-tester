@@ -11,7 +11,10 @@ public enum WeatherEffectKind
     NeonSparks,
     CosmicStars,
     OceanBubbles,
-    Embers
+    Embers,
+    Fireplace,
+    Aquarium,
+    Bonsai
 }
 
 public sealed record ThemeSurfacePalette(
@@ -62,15 +65,23 @@ public sealed record ThemeSurfacePalette(
 public sealed record AppThemeDefinition(
     string Id,
     string Name,
+    string NameEn,
     string Category,
+    string CategoryEn,
     string WeatherLabel,
+    string WeatherLabelEn,
     string Description,
+    string DescriptionEn,
     WeatherEffectKind WeatherEffect,
     IReadOnlyList<string> PreviewHexColors,
     ThemeSurfacePalette DarkPalette,
     ThemeSurfacePalette LightPalette)
 {
     public ThemeSurfacePalette GetPalette(bool isLight) => isLight ? LightPalette : DarkPalette;
+    public string GetName(bool isEnglish) => isEnglish ? NameEn : Name;
+    public string GetCategory(bool isEnglish) => isEnglish ? CategoryEn : Category;
+    public string GetWeatherLabel(bool isEnglish) => isEnglish ? WeatherLabelEn : WeatherLabel;
+    public string GetDescription(bool isEnglish) => isEnglish ? DescriptionEn : Description;
 }
 
 public static class ThemeCatalog
@@ -82,9 +93,13 @@ public static class ThemeCatalog
         new(
             Id: DefaultThemeId,
             Name: "Жидкое стекло",
+            NameEn: "Liquid Glass",
             Category: "Базовая",
+            CategoryEn: "Base",
             WeatherLabel: "Без осадков",
+            WeatherLabelEn: "Calm Glow",
             Description: "Оригинальная тема FlashTest с переливающимися сферами и глубоким сапфировым стеклом.",
+            DescriptionEn: "The original FlashTest theme with iridescent ambient orbs and deep sapphire glass.",
             WeatherEffect: WeatherEffectKind.None,
             PreviewHexColors: ["#0284C7", "#38BDF8", "#8B5CF6"],
             DarkPalette: CreateDarkPalette(
@@ -109,9 +124,13 @@ public static class ThemeCatalog
         new(
             Id: "winter-snow",
             Name: "Зима · Мороз",
+            NameEn: "Winter · Frost",
             Category: "Времена года",
+            CategoryEn: "Seasons",
             WeatherLabel: "Снегопад",
+            WeatherLabelEn: "Snowfall",
             Description: "Ледяное прозрачное стекло с мягким искрящимся снегопадом и холодным арктическим свечением.",
+            DescriptionEn: "Frosted translucent glass with drifting winter snow and cool arctic illumination.",
             WeatherEffect: WeatherEffectKind.Snow,
             PreviewHexColors: ["#60A5FA", "#BAE6FD", "#E0F2FE"],
             DarkPalette: CreateDarkPalette(
@@ -136,9 +155,13 @@ public static class ThemeCatalog
         new(
             Id: "spring-rain",
             Name: "Весна · Цветущий дождь",
+            NameEn: "Spring · Blossom Rain",
             Category: "Времена года",
+            CategoryEn: "Seasons",
             WeatherLabel: "Дождь и лепестки",
+            WeatherLabelEn: "Rain & Petals",
             Description: "Изумрудная свежесть первой листвы, тёплый весенний дождь и летящие розовые лепестки сакуры.",
+            DescriptionEn: "Fresh emerald foliage paired with warm spring raindrops and floating cherry blossom petals.",
             WeatherEffect: WeatherEffectKind.RainAndPetals,
             PreviewHexColors: ["#10B981", "#F472B6", "#6EE7B7"],
             DarkPalette: CreateDarkPalette(
@@ -163,9 +186,13 @@ public static class ThemeCatalog
         new(
             Id: "summer-sun",
             Name: "Лето · Солнечный свет",
+            NameEn: "Summer · Sunlight",
             Category: "Времена года",
+            CategoryEn: "Seasons",
             WeatherLabel: "Солнце и светлячки",
+            WeatherLabelEn: "Sun & Fireflies",
             Description: "Янтарное тепло солнечных лучей, лазурные отблески и парящие золотистые огоньки лета.",
+            DescriptionEn: "Warm golden sunlight, azure reflections, and softly drifting summer fireflies.",
             WeatherEffect: WeatherEffectKind.SunMotes,
             PreviewHexColors: ["#F59E0B", "#38BDF8", "#FDE047"],
             DarkPalette: CreateDarkPalette(
@@ -190,9 +217,13 @@ public static class ThemeCatalog
         new(
             Id: "autumn-leaves",
             Name: "Осень · Листопад",
+            NameEn: "Autumn · Falling Leaves",
             Category: "Времена года",
+            CategoryEn: "Seasons",
             WeatherLabel: "Листопад",
+            WeatherLabelEn: "Falling Leaves",
             Description: "Уютный багрянец и золотая охра осеннего парка с плавно кружащимися падающими листьями.",
+            DescriptionEn: "Cozy crimson and golden ochre palette with gently tumbling autumn leaves.",
             WeatherEffect: WeatherEffectKind.AutumnLeaves,
             PreviewHexColors: ["#EA580C", "#DC2626", "#F59E0B"],
             DarkPalette: CreateDarkPalette(
@@ -217,9 +248,13 @@ public static class ThemeCatalog
         new(
             Id: "aurora",
             Name: "Северное сияние",
+            NameEn: "Aurora Borealis",
             Category: "Авторские",
+            CategoryEn: "Custom",
             WeatherLabel: "Полярные огни",
+            WeatherLabelEn: "Polar Lights",
             Description: "Полярная ночь с переливающимся изумрудно-фиолетовым сиянием и мерцающими звёздами.",
+            DescriptionEn: "Arctic night sky with shimmering emerald-violet aurora waves and twinkling stars.",
             WeatherEffect: WeatherEffectKind.AuroraStars,
             PreviewHexColors: ["#2DD4BF", "#A855F7", "#34D399"],
             DarkPalette: CreateDarkPalette(
@@ -244,9 +279,13 @@ public static class ThemeCatalog
         new(
             Id: "cyberpunk",
             Name: "Киберпанк Неон",
+            NameEn: "Cyberpunk Neon",
             Category: "Авторские",
+            CategoryEn: "Custom",
             WeatherLabel: "Неоновые искры",
+            WeatherLabelEn: "Neon Sparks",
             Description: "Контрастный неон футуристичного мегаполиса: маджента, электрический циан и летающие искры.",
+            DescriptionEn: "High-contrast futuristic neon in magenta and electric cyan with rising digital sparks.",
             WeatherEffect: WeatherEffectKind.NeonSparks,
             PreviewHexColors: ["#EC4899", "#06B6D4", "#A855F7"],
             DarkPalette: CreateDarkPalette(
@@ -271,9 +310,13 @@ public static class ThemeCatalog
         new(
             Id: "cosmos",
             Name: "Глубокий космос",
+            NameEn: "Deep Cosmos",
             Category: "Авторские",
+            CategoryEn: "Custom",
             WeatherLabel: "Звёздная пыль",
+            WeatherLabelEn: "Stardust",
             Description: "Бездна туманностей Андромеды с сиреневым отсветом и медленно мерцающим звёздным небом.",
+            DescriptionEn: "Deep nebula indigo with violet reflections and a tranquil twinkling starfield.",
             WeatherEffect: WeatherEffectKind.CosmicStars,
             PreviewHexColors: ["#6366F1", "#A855F7", "#E2E8F0"],
             DarkPalette: CreateDarkPalette(
@@ -298,9 +341,13 @@ public static class ThemeCatalog
         new(
             Id: "ocean",
             Name: "Океанский бриз",
+            NameEn: "Ocean Breeze",
             Category: "Авторские",
+            CategoryEn: "Custom",
             WeatherLabel: "Морские пузырьки",
+            WeatherLabelEn: "Sea Bubbles",
             Description: "Прозрачная аквамариновая лагуна со светлыми бликами воды и всплывающими пузырьками воздуха.",
+            DescriptionEn: "Translucent aquamarine lagoon with shimmering ripples and rising air bubbles.",
             WeatherEffect: WeatherEffectKind.OceanBubbles,
             PreviewHexColors: ["#06B6D4", "#0EA5E9", "#67E8F9"],
             DarkPalette: CreateDarkPalette(
@@ -325,9 +372,13 @@ public static class ThemeCatalog
         new(
             Id: "sunset-ember",
             Name: "Закат и угли",
+            NameEn: "Sunset Embers",
             Category: "Авторские",
+            CategoryEn: "Custom",
             WeatherLabel: "Тёплые угли",
+            WeatherLabelEn: "Warm Embers",
             Description: "Кораллово-малиновый горизонт заката с парящими вверх тёплыми искрами костра.",
+            DescriptionEn: "Coral and crimson sunset horizon with glowing warm embers drifting upward.",
             WeatherEffect: WeatherEffectKind.Embers,
             PreviewHexColors: ["#F43F5E", "#FB923C", "#FBBF24"],
             DarkPalette: CreateDarkPalette(
@@ -347,7 +398,100 @@ public static class ThemeCatalog
                 rimTint: "#B4FDA4AF", hoverBorder: "#C8F43F5E",
                 itemHover: "#41FB7185", itemSelected: "#5FE11D48",
                 secondaryHover: "#E6FFE4E6", activeTabBg: "#82FDA4AF", activeTabBorder: "#DCBE123C",
-                orb1: 348, orb2: 18, orb3: 32, orb4: 332, orbDrift: 10, sat: 0.84, lit: 0.66))
+                orb1: 348, orb2: 18, orb3: 32, orb4: 332, orbDrift: 10, sat: 0.84, lit: 0.66)),
+
+        new(
+            Id: "fireplace",
+            Name: "Уютный камин",
+            NameEn: "Cozy Fireplace",
+            Category: "Авторские",
+            CategoryEn: "Custom",
+            WeatherLabel: "Живое пламя",
+            WeatherLabelEn: "Crackling Fire",
+            Description: "Тёплый свет потрескивающего камина с живыми язычками пламени и золотистыми искрами.",
+            DescriptionEn: "Warm hearth glow with dancing fireplace flames and rising golden sparks.",
+            WeatherEffect: WeatherEffectKind.Fireplace,
+            PreviewHexColors: ["#EA580C", "#F59E0B", "#DC2626"],
+            DarkPalette: CreateDarkPalette(
+                windowBg: "#120703",
+                cardTop: "#8836180B", cardMid: "#66261007", cardBottom: "#7C421C0C",
+                innerTop: "#58220D06", innerBottom: "#44180904",
+                accentPrimary: "#EA580C", accentSecondary: "#FBBF24",
+                controlBg: "#58421E0E", controlHover: "#72592813",
+                popupBg: "#F2261108", secondaryBtnBg: "#604A2210", secondaryBtnHover: "#84662F16",
+                activeTabBg: "#75D97706", activeTabBorder: "#99FBBF24",
+                orb1: 22, orb2: 12, orb3: 38, orb4: 6, orbDrift: 6, sat: 0.92, lit: 0.52),
+            LightPalette: CreateLightPalette(
+                windowBg: "#FFF5EB",
+                cardTop: "#D4FFFFFF", cardMid: "#B0FFEDD5", cardBottom: "#C6FEF3C7",
+                innerTop: "#A6FFFFFF", innerBottom: "#88FFEDD5",
+                accentPrimary: "#C2410C", accentSecondary: "#F59E0B",
+                rimTint: "#B4FDBA74", hoverBorder: "#C8EA580C",
+                itemHover: "#41FB923C", itemSelected: "#5FEA580C",
+                secondaryHover: "#E6FFEDD5", activeTabBg: "#82FDBA74", activeTabBorder: "#DC9A3412",
+                orb1: 22, orb2: 12, orb3: 38, orb4: 6, orbDrift: 6, sat: 0.86, lit: 0.66)),
+
+        new(
+            Id: "aquarium",
+            Name: "Аквариум",
+            NameEn: "Aquarium",
+            Category: "Авторские",
+            CategoryEn: "Custom",
+            WeatherLabel: "Рыбки и пузырьки",
+            WeatherLabelEn: "Fish & Bubbles",
+            Description: "Спокойный тропический аквариум с плавно проплывающими рыбками и воздушными пузырьками.",
+            DescriptionEn: "Serene tropical aquarium with gracefully swimming fish and gentle rising bubbles.",
+            WeatherEffect: WeatherEffectKind.Aquarium,
+            PreviewHexColors: ["#0EA5E9", "#14B8A6", "#FB7185"],
+            DarkPalette: CreateDarkPalette(
+                windowBg: "#02121B",
+                cardTop: "#880B2C3D", cardMid: "#6608202D", cardBottom: "#7C0F384A",
+                innerTop: "#58071F2C", innerBottom: "#44051620",
+                accentPrimary: "#0EA5E9", accentSecondary: "#2DD4BF",
+                controlBg: "#5810374A", controlHover: "#72164D66",
+                popupBg: "#F2082230", secondaryBtnBg: "#60144157", secondaryBtnHover: "#841D5B78",
+                activeTabBg: "#750284C7", activeTabBorder: "#995EEAD4",
+                orb1: 194, orb2: 172, orb3: 204, orb4: 158, orbDrift: 12, sat: 0.88, lit: 0.54),
+            LightPalette: CreateLightPalette(
+                windowBg: "#E6FAFF",
+                cardTop: "#D2FFFFFF", cardMid: "#AECCFBF1", cardBottom: "#C4E0F2FE",
+                innerTop: "#A4FFFFFF", innerBottom: "#86CFFAFE",
+                accentPrimary: "#0284C7", accentSecondary: "#0D9488",
+                rimTint: "#B45EEAD4", hoverBorder: "#C80EA5E9",
+                itemHover: "#4138BDF8", itemSelected: "#5F0284C7",
+                secondaryHover: "#E6CCFBF1", activeTabBg: "#825EEAD4", activeTabBorder: "#DC0369A1",
+                orb1: 194, orb2: 172, orb3: 204, orb4: 158, orbDrift: 12, sat: 0.82, lit: 0.66)),
+
+        new(
+            Id: "bonsai",
+            Name: "Сад Бонсай",
+            NameEn: "Bonsai Zen",
+            Category: "Авторские",
+            CategoryEn: "Custom",
+            WeatherLabel: "Листья и сакура",
+            WeatherLabelEn: "Leaves & Sakura",
+            Description: "Гармоничный японский дзен-сад: мшистый нефрит, тёплое дерево и парящие лепестки бонсай.",
+            DescriptionEn: "Tranquil Japanese zen garden with moss jade glass and gently drifting bonsai blossoms.",
+            WeatherEffect: WeatherEffectKind.Bonsai,
+            PreviewHexColors: ["#22C55E", "#F472B6", "#84CC16"],
+            DarkPalette: CreateDarkPalette(
+                windowBg: "#06110A",
+                cardTop: "#8811291A", cardMid: "#660C1E13", cardBottom: "#7C183524",
+                innerTop: "#580B1C11", innerBottom: "#4408140C",
+                accentPrimary: "#22C55E", accentSecondary: "#F9A8D4",
+                controlBg: "#58163320", controlHover: "#721F472D",
+                popupBg: "#F20D2115", secondaryBtnBg: "#601C3D28", secondaryBtnHover: "#84285637",
+                activeTabBg: "#7516A34A", activeTabBorder: "#9986EFAC",
+                orb1: 138, orb2: 102, orb3: 332, orb4: 158, orbDrift: 8, sat: 0.72, lit: 0.52),
+            LightPalette: CreateLightPalette(
+                windowBg: "#EFFAF2",
+                cardTop: "#D2FFFFFF", cardMid: "#AEDCFCE7", cardBottom: "#C4FCE7F3",
+                innerTop: "#A4FFFFFF", innerBottom: "#86ECFDF5",
+                accentPrimary: "#15803D", accentSecondary: "#EC4899",
+                rimTint: "#B486EFAC", hoverBorder: "#C822C55E",
+                itemHover: "#414ADE80", itemSelected: "#5F16A34A",
+                secondaryHover: "#E6DCFCE7", activeTabBg: "#8286EFAC", activeTabBorder: "#DC166534",
+                orb1: 138, orb2: 102, orb3: 332, orb4: 158, orbDrift: 8, sat: 0.74, lit: 0.66))
     ];
 
     public static IReadOnlyList<AppThemeDefinition> GetThemes() => Themes;

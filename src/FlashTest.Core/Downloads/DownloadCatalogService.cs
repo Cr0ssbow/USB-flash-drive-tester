@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using FlashTest.Core.Localization;
 
 namespace FlashTest.Core.Downloads;
 
@@ -48,71 +49,114 @@ public sealed partial class DownloadCatalogService
     public static IReadOnlyList<DownloadCatalogItem> GetCatalog() =>
     [
         // Official Microsoft Direct Downloaders & Pages + @WinISO_bot
-        new("mct-win11", "Windows 11 — официальный загрузчик Microsoft (Media Creation Tool)",
-            "Прямое скачивание официального загрузчика .exe Microsoft: сам скачает ISO Windows 11 или запишет флешку",
+        new("mct-win11",
+            CoreLocalization.T(
+                "Windows 11 — официальный загрузчик Microsoft (Media Creation Tool)",
+                "Windows 11 — Official Microsoft Media Creation Tool"),
+            CoreLocalization.T(
+                "Прямое скачивание официального загрузчика .exe Microsoft: сам скачает ISO Windows 11 или запишет флешку",
+                "Direct download of Microsoft's official .exe tool to download a Windows 11 ISO or create bootable media"),
             DownloadCategory.WindowsIso, IsDirectDownload: true,
             "https://go.microsoft.com/fwlink/?linkid=2156295", "MediaCreationTool_Win11.exe", IsIsoImage: false),
 
-        new("win11-iso", "Windows 11 (страница ISO на сайте Microsoft)",
-            "Microsoft выдаёт одноразовую ссылку на 24 ч после выбора языка/редакции на странице",
+        new("win11-iso",
+            CoreLocalization.T(
+                "Windows 11 (страница ISO на сайте Microsoft)",
+                "Windows 11 (Official Microsoft ISO Page)"),
+            CoreLocalization.T(
+                "Microsoft выдаёт одноразовую ссылку на 24 ч после выбора языка/редакции на странице",
+                "Microsoft provides a 24-hour direct ISO link after selecting language and edition on the page"),
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://www.microsoft.com/software-download/windows11", "Win11.iso", IsIsoImage: true),
 
-        new("winiso-bot", "WinLinker (@WinISO_bot в Telegram) — прямые ISO Windows 10 и 11",
-            "Бот в Telegram, генерирующий прямые ссылки с серверов Microsoft на актуальные оригинальные ISO Windows 10/11 (x64 и x86, Home / Pro и др.)",
+        new("winiso-bot",
+            CoreLocalization.T(
+                "WinLinker (@WinISO_bot в Telegram) — прямые ISO Windows 10 и 11",
+                "WinLinker (@WinISO_bot on Telegram) — Direct Windows 10 & 11 ISOs"),
+            CoreLocalization.T(
+                "Бот в Telegram, генерирующий прямые ссылки с серверов Microsoft на актуальные оригинальные ISO Windows 10/11 (x64 и x86, Home / Pro и др.)",
+                "Telegram bot generating direct links from Microsoft servers for original Windows 10/11 ISOs (x64/x86, Home / Pro, etc.)"),
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://t.me/WinISO_bot", "WinISO.iso", IsIsoImage: true),
 
         // OVGorskiy builds (fallback links + live parser from ovgorskiy.ru)
-        new("ovg-home", "Сборки Windows 10/11 by OVGorskiy (главный сайт ovgorskiy.ru)",
-            "Открыть официальный сайт автора с полным описанием сборок и контрольными суммами",
+        new("ovg-home",
+            CoreLocalization.T(
+                "Сборки Windows 10/11 by OVGorskiy (главный сайт ovgorskiy.ru)",
+                "Windows 10/11 Builds by OVGorskiy (ovgorskiy.ru)"),
+            CoreLocalization.T(
+                "Открыть официальный сайт автора с полным описанием сборок и контрольными суммами",
+                "Open the author's official site with full build descriptions and checksums"),
             DownloadCategory.OvgorskiyBuilds, IsDirectDownload: false,
             "https://ovgorskiy.ru/", "ovgorskiy.html", IsIsoImage: false),
 
-        new("ovg-forum", "Форум OVGorskiy (темы со ссылками на Яндекс.Диск и Облако Mail.ru)",
-            "Все актуальные раздачи сборок Windows 10 / 11 на форуме",
+        new("ovg-forum",
+            CoreLocalization.T(
+                "Форум OVGorskiy (темы со ссылками на Яндекс.Диск и Облако Mail.ru)",
+                "OVGorskiy Forum (Yandex Disk & Mail.ru Cloud Mirrors)"),
+            CoreLocalization.T(
+                "Все актуальные раздачи сборок Windows 10 / 11 на форуме",
+                "All current Windows 10 / 11 custom build releases on the forum"),
             DownloadCategory.OvgorskiyBuilds, IsDirectDownload: false,
             "https://forum.ovgorskiy.ru/index.php", "ovgorskiy-forum.html", IsIsoImage: false),
 
         // Ubuntu 26.04 / 24.04 / 22.04 Desktop & Server
         new("ubuntu-2604-desktop", "Ubuntu 26.04 LTS Desktop (64-bit)",
-            "Новейшая версия с рабочим столом — прямое скачивание с releases.ubuntu.com",
+            CoreLocalization.T(
+                "Новейшая версия с рабочим столом — прямое скачивание с releases.ubuntu.com",
+                "Latest LTS Desktop edition — direct download from releases.ubuntu.com"),
             DownloadCategory.UbuntuIso, IsDirectDownload: true,
             "https://releases.ubuntu.com/26.04/ubuntu-26.04.1-desktop-amd64.iso", "ubuntu-26.04.1-desktop-amd64.iso", IsIsoImage: true),
 
         new("ubuntu-2604-server", "Ubuntu 26.04 LTS Server (64-bit)",
-            "Серверная версия 26.04 без графической оболочки — прямой ISO",
+            CoreLocalization.T(
+                "Серверная версия 26.04 без графической оболочки — прямой ISO",
+                "Ubuntu 26.04 Server edition without GUI — direct ISO download"),
             DownloadCategory.UbuntuIso, IsDirectDownload: true,
             "https://releases.ubuntu.com/26.04/ubuntu-26.04.1-live-server-amd64.iso", "ubuntu-26.04.1-live-server-amd64.iso", IsIsoImage: true),
 
         new("ubuntu-2404-desktop", "Ubuntu 24.04 LTS Desktop (64-bit)",
-            "Проверенная стабильная версия с рабочим столом — прямой ISO",
+            CoreLocalization.T(
+                "Проверенная стабильная версия с рабочим столом — прямой ISO",
+                "Proven LTS Desktop edition — direct ISO download"),
             DownloadCategory.UbuntuIso, IsDirectDownload: true,
             "https://releases.ubuntu.com/24.04/ubuntu-24.04.5.1-desktop-amd64.iso", "ubuntu-24.04.5.1-desktop-amd64.iso", IsIsoImage: true),
 
         new("ubuntu-2404-server", "Ubuntu 24.04 LTS Server (64-bit)",
-            "Серверная версия 24.04 LTS — прямой ISO",
+            CoreLocalization.T(
+                "Серверная версия 24.04 LTS — прямой ISO",
+                "Ubuntu 24.04 LTS Server edition — direct ISO download"),
             DownloadCategory.UbuntuIso, IsDirectDownload: true,
             "https://releases.ubuntu.com/24.04/ubuntu-24.04.5-live-server-amd64.iso", "ubuntu-24.04.5-live-server-amd64.iso", IsIsoImage: true),
 
         new("ubuntu-2204-desktop", "Ubuntu 22.04 LTS Desktop (64-bit)",
-            "Классическая LTS-версия для старых и новых ПК — прямой ISO",
+            CoreLocalization.T(
+                "Классическая LTS-версия для старых и новых ПК — прямой ISO",
+                "Classic LTS edition for older and modern PCs — direct ISO download"),
             DownloadCategory.UbuntuIso, IsDirectDownload: true,
             "https://releases.ubuntu.com/22.04/ubuntu-22.04.5-desktop-amd64.iso", "ubuntu-22.04.5-desktop-amd64.iso", IsIsoImage: true),
 
         new("ubuntu-2204-server", "Ubuntu 22.04 LTS Server (64-bit)",
-            "Серверная версия 22.04 LTS — прямой ISO",
+            CoreLocalization.T(
+                "Серверная версия 22.04 LTS — прямой ISO",
+                "Ubuntu 22.04 LTS Server edition — direct ISO download"),
             DownloadCategory.UbuntuIso, IsDirectDownload: true,
             "https://releases.ubuntu.com/22.04/ubuntu-22.04.5-live-server-amd64.iso", "ubuntu-22.04.5-live-server-amd64.iso", IsIsoImage: true),
 
         // Official USB Tools
-        new("rufus", "Rufus (последняя версия для Windows)",
-            "Популярная утилита для записи загрузочных флешек (официальный GitHub)",
+        new("rufus",
+            CoreLocalization.T("Rufus (последняя версия для Windows)", "Rufus (Latest Windows Release)"),
+            CoreLocalization.T(
+                "Популярная утилита для записи загрузочных флешек (официальный GitHub)",
+                "Popular utility for creating bootable USB drives (official GitHub)"),
             DownloadCategory.FlashUtility, IsDirectDownload: true,
             "https://github.com/pbatard/rufus/releases/download/v4.16/rufus-4.16.exe", "rufus-latest.exe", IsIsoImage: false),
 
-        new("ventoy", "Ventoy (мультизагрузочная флешка, ZIP)",
-            "Позволяет просто копировать несколько ISO на одну флешку (официальный GitHub)",
+        new("ventoy",
+            CoreLocalization.T("Ventoy (мультизагрузочная флешка, ZIP)", "Ventoy (Multiboot USB Tool, ZIP)"),
+            CoreLocalization.T(
+                "Позволяет просто копировать несколько ISO на одну флешку (официальный GitHub)",
+                "Boot multiple ISO images directly from one USB drive (official GitHub)"),
             DownloadCategory.FlashUtility, IsDirectDownload: true,
             "https://github.com/ventoy/Ventoy/releases/download/v1.1.18/ventoy-1.1.18-windows.zip", "ventoy-windows.zip", IsIsoImage: false)
     ];
