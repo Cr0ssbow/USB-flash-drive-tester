@@ -1031,9 +1031,9 @@
                     <!-- Right: Ranges Table + Live Diagnostic Log -->
                     <Grid Grid.Column="2">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="1.1*"/>
+                            <RowDefinition Height="*"/>
                             <RowDefinition Height="12"/>
-                            <RowDefinition Height="0.9*"/>
+                            <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
                         <Border Grid.Row="0" Style="{StaticResource CardStyle}">
