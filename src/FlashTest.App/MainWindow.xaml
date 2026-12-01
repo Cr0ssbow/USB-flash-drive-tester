@@ -544,7 +544,7 @@
                             <TextBlock Text="USB Диагностика и ISO" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
                         </StackPanel>
 
-                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Content="◀" Width="28" Height="28" Padding="0"
+                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Content="◀" Width="32" Height="32" Padding="0"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
                                 ToolTip="Свернуть / развернуть боковую панель"
@@ -557,7 +557,7 @@
 
                     <!-- Vertical Drawer Items -->
                     <StackPanel Grid.Row="2" Orientation="Vertical">
-                        <Button x:Name="TabDiagnosticsButton"
+                        <Button x:Name="TabDiagnosticsButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 Background="{DynamicResource ActiveTabBgBrush}"
                                 BorderBrush="{DynamicResource ActiveTabBorderBrush}"
@@ -570,7 +570,7 @@
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="TabIsoInstallButton"
+                        <Button x:Name="TabIsoInstallButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
                                 ToolTip="Запись загрузочных ISO-образов Windows и Linux на флешку с проверкой битых зон"
@@ -581,10 +581,10 @@
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="TabDownloadsButton"
+                        <Button x:Name="TabDownloadsButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Скачать образы Windows 10/11/Server, Ubuntu 22.04/24.04/26.04, Rufus, Ventoy и Media Creation Tool"
+                                ToolTip="Скачать образы Windows 10/11/Server, сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy"
                                 Click="TabDownloadsButton_Click">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🌐" FontSize="15" VerticalAlignment="Center"/>
@@ -622,7 +622,7 @@
                             </Grid>
                         </Border>
 
-                        <Button x:Name="ThemeToggleButton"
+                        <Button x:Name="ThemeToggleButton" Height="40"
                                 Content="☀ Светлая тема"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
@@ -1215,16 +1215,19 @@
                                     Click="DownloadFilter_Click" Tag="All" Margin="0,0,6,0"/>
                             <Button x:Name="FilterWindowsBtn" Content="Windows" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="WindowsIso" Margin="0,0,6,0"/>
-                            <Button x:Name="FilterUbuntuBtn" Content="Ubuntu (22.04 / 24.04 / 26.04)" Style="{StaticResource NavTabButton}"
+                            <Button x:Name="FilterOvgorskiyBtn" Content="Сборки OVGorskiy" Style="{StaticResource NavTabButton}"
+                                    Click="DownloadFilter_Click" Tag="OvgorskiyBuilds" Margin="0,0,6,0"/>
+                            <Button x:Name="FilterUbuntuBtn" Content="Ubuntu" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="UbuntuIso" Margin="0,0,6,0"/>
-                            <Button x:Name="FilterToolsBtn" Content="Rufus / Ventoy / MCT" Style="{StaticResource NavTabButton}"
+                            <Button x:Name="FilterToolsBtn" Content="Rufus / Ventoy" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="FlashUtility"/>
                         </StackPanel>
 
-                        <TextBlock x:Name="DownloadFolderText" Grid.Column="2" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,10,0"/>
+                        <Button x:Name="RefreshOvgorskiyButton" Grid.Column="2" Content="🔄 Обновить ovgorskiy.ru"
+                                Style="{StaticResource SecondaryButton}"
+                                Click="RefreshOvgorskiyButton_Click" Margin="0,0,8,0"/>
 
-                        <Button Grid.Column="3" Content="Открыть папку загрузок" Style="{StaticResource SecondaryButton}"
+                        <Button Grid.Column="3" Content="Папка загрузок" Style="{StaticResource SecondaryButton}"
                                 Click="OpenDownloadsFolderButton_Click"/>
                     </Grid>
                 </Border>

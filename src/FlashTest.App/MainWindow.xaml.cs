@@ -68,13 +68,13 @@ public partial class MainWindow : Window
     private bool _isDownloading;
     private bool _isLightTheme;
     private bool _isDrawerCollapsed;
+    private bool _ovgorskiyLoaded;
 
     public MainWindow()
     {
         InitializeComponent();
         BlockMapItems.ItemsSource = _blockTiles;
         DownloadCatalogItems.ItemsSource = _visibleDownloads;
-        DownloadFolderText.Text = $"Папка: {_downloadsRoot}";
 
         _liveTimer.Tick += LiveTimer_Tick;
         _ambientTimer.Tick += AmbientTimer_Tick;
@@ -137,9 +137,22 @@ public partial class MainWindow : Window
         TabDiagnosticsButton.HorizontalContentAlignment = navAlign;
         TabIsoInstallButton.HorizontalContentAlignment = navAlign;
         TabDownloadsButton.HorizontalContentAlignment = navAlign;
-        ToggleDrawerButton.HorizontalAlignment = _isDrawerCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
 
-        ToggleDrawerButton.Content = _isDrawerCollapsed ? "☰" : "◀";
+        if (_isDrawerCollapsed)
+        {
+            ToggleDrawerButton.Width = double.NaN;
+            ToggleDrawerButton.Height = 40;
+            ToggleDrawerButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+            ToggleDrawerButton.Content = "☰";
+        }
+        else
+        {
+            ToggleDrawerButton.Width = 32;
+            ToggleDrawerButton.Height = 32;
+            ToggleDrawerButton.HorizontalAlignment = HorizontalAlignment.Right;
+            ToggleDrawerButton.Content = "◀";
+        }
+
         UpdateThemeButtonLabel();
     }
 
@@ -163,6 +176,10 @@ public partial class MainWindow : Window
         if (index == 1)
         {
             UpdateIsoSafetyBanner();
+        }
+        else if (index == 2 && !_ovgorskiyLoaded)
+        {
+            _ = LoadOvgorskiyBuildsAsync();
         }
     }
 
@@ -1187,6 +1204,7 @@ public partial class MainWindow : Window
         _currentDownloadFilter = filter;
         HighlightActiveButton(FilterAllBtn, filter == "All");
         HighlightActiveButton(FilterWindowsBtn, filter == "WindowsIso");
+        HighlightActiveButton(FilterOvgorskiyBtn, filter == "OvgorskiyBuilds");
         HighlightActiveButton(FilterUbuntuBtn, filter == "UbuntuIso");
         HighlightActiveButton(FilterToolsBtn, filter == "FlashUtility");
 
@@ -1200,16 +1218,76 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void RefreshOvgorskiyButton_Click(object sender, RoutedEventArgs e)
+    {
+        await LoadOvgorskiyBuildsAsync();
+    }
+
+    private async Task LoadOvgorskiyBuildsAsync()
+    {
+        try
+        {
+            RefreshOvgorskiyButton.IsEnabled = false;
+            DownloadStatusText.Text = "Загрузка списка актуальных сборок с ovgorskiy.ru...";
+            var builds = await DownloadCatalogService.FetchOvgorskiyBuildsAsync();
+
+            if (builds.Count > 0)
+            {
+                _allDownloads.RemoveAll(d => d.Item.IsForumMirrorLookup);
+                int insertAt = _allDownloads.FindIndex(d => d.Item.Id == "ovg-home");
+                if (insertAt < 0) insertAt = _allDownloads.Count;
+
+                int idx = 0;
+                foreach (var b in builds)
+                {
+                    var item = new DownloadCatalogItem(
+                        $"ovg-build-{idx++}",
+                        b.Title,
+                        "Сборка OVGorskiy — нажмите, чтобы получить ссылки на Яндекс.Диск / Облако Mail.ru с форума",
+                        DownloadCategory.OvgorskiyBuilds,
+                        IsDirectDownload: false,
+                        b.ForumTopicUrl,
+                        "ovgorskiy.iso",
+                        IsIsoImage: false,
+                        IsForumMirrorLookup: true);
+                    _allDownloads.Insert(insertAt++, new DownloadItemViewModel(item));
+                }
+
+                _ovgorskiyLoaded = true;
+                ApplyDownloadFilter(_currentDownloadFilter);
+                DownloadStatusText.Text = $"Загружено сборок с ovgorskiy.ru: {builds.Count}. Выберите нужную для открытия зеркал Яндекс.Диск / Mail.ru.";
+            }
+            else
+            {
+                DownloadStatusText.Text = "Не удалось распознать список сборок на ovgorskiy.ru — используйте прямую ссылку на сайт или форум.";
+            }
+        }
+        catch (Exception ex)
+        {
+            DownloadStatusText.Text = $"Не удалось загрузить ovgorskiy.ru ({ex.Message}) — доступна прямая ссылка на сайт и форум.";
+        }
+        finally
+        {
+            RefreshOvgorskiyButton.IsEnabled = true;
+        }
+    }
+
     private async void DownloadCatalogItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: DownloadItemViewModel vm }) return;
+
+        if (vm.Item.IsForumMirrorLookup)
+        {
+            await OpenOvgorskiyMirrorsAsync(vm.Item);
+            return;
+        }
 
         if (!vm.Item.IsDirectDownload)
         {
             try
             {
                 Process.Start(new ProcessStartInfo(vm.Item.FallbackUrl) { UseShellExecute = true });
-                DownloadStatusText.Text = $"Открыта официальная страница Microsoft для «{vm.Item.Title}». После скачивания .ISO выберите его во вкладке «Установка ISO».";
+                DownloadStatusText.Text = $"Открыта страница «{vm.Item.Title}». После скачивания .ISO выберите файл во вкладке «Установка ISO».";
             }
             catch (Exception ex)
             {
@@ -1278,6 +1356,92 @@ public partial class MainWindow : Window
             _isDownloading = false;
             UpdateControlStates();
         }
+    }
+
+    private async Task OpenOvgorskiyMirrorsAsync(DownloadCatalogItem item)
+    {
+        try
+        {
+            DownloadStatusText.Text = $"Поиск ссылок на Яндекс.Диск / Mail.ru для «{item.Title}»...";
+            var mirrors = await DownloadCatalogService.FetchOvgorskiyMirrorsAsync(item.FallbackUrl);
+            ShowMirrorPickerDialog(item.Title, item.FallbackUrl, mirrors);
+            DownloadStatusText.Text = mirrors.Count > 0
+                ? $"Найдено облачных зеркал: {mirrors.Count}. Скачайте ISO в браузере и выберите его во вкладке «Установка ISO»."
+                : "Открыта тема форума ovgorskiy.ru со ссылками.";
+        }
+        catch (Exception ex)
+        {
+            DownloadStatusText.Text = $"Ошибка чтения темы форума ({ex.Message}) — открываю тему в браузере.";
+            Process.Start(new ProcessStartInfo(item.FallbackUrl) { UseShellExecute = true });
+        }
+    }
+
+    private void ShowMirrorPickerDialog(string buildTitle, string forumUrl, IReadOnlyList<CloudMirrorLink> mirrors)
+    {
+        var dlg = new Window
+        {
+            Title = "Зеркала скачивания (OVGorskiy)",
+            Owner = this,
+            Width = 520,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Background = (Brush)FindResource("WindowBgBrush"),
+            Foreground = (Brush)FindResource("PrimaryTextBrush")
+        };
+
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = buildTitle,
+            FontWeight = FontWeights.Bold,
+            FontSize = 14,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = mirrors.Count > 0
+                ? "Найдены ссылки с форума ovgorskiy.ru. Нажмите, чтобы открыть скачивание в браузере, затем выберите скачанный .ISO во вкладке «Установка ISO»:"
+                : "Прямые ссылки на облако не найдены в шапке темы — откройте тему форума в браузере:",
+            Foreground = (Brush)FindResource("SecondaryTextBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 12,
+            Margin = new Thickness(0, 0, 0, 12)
+        });
+
+        foreach (var m in mirrors)
+        {
+            var btn = new Button
+            {
+                Content = $"☁ Открыть {m.Provider}  ({m.Url})",
+                Style = (Style)FindResource("PrimaryButton"),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            btn.Click += (_, _) =>
+            {
+                Process.Start(new ProcessStartInfo(m.Url) { UseShellExecute = true });
+                dlg.Close();
+            };
+            panel.Children.Add(btn);
+        }
+
+        var forumBtn = new Button
+        {
+            Content = "💬 Открыть тему на форуме ovgorskiy.ru ↗",
+            Style = (Style)FindResource("SecondaryButton"),
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        forumBtn.Click += (_, _) =>
+        {
+            Process.Start(new ProcessStartInfo(forumUrl) { UseShellExecute = true });
+            dlg.Close();
+        };
+        panel.Children.Add(forumBtn);
+
+        dlg.Content = panel;
+        dlg.ShowDialog();
     }
 
     private void CancelDownloadButton_Click(object sender, RoutedEventArgs e)
@@ -1491,7 +1655,11 @@ public partial class MainWindow : Window
 
         public string ActionButtonText => Item.IsDirectDownload
             ? (string.IsNullOrWhiteSpace(LocalFilePath) ? "Скачать" : "Скачать снова")
-            : "Открыть сайт Microsoft ↗";
+            : Item.IsForumMirrorLookup
+                ? "Яндекс / Mail.ru ↗"
+                : Item.Category == DownloadCategory.OvgorskiyBuilds
+                    ? "Открыть сайт ↗"
+                    : "Открыть сайт Microsoft ↗";
 
         public Visibility FlashButtonVisibility =>
             Item.IsIsoImage && !string.IsNullOrWhiteSpace(LocalFilePath) && File.Exists(LocalFilePath)

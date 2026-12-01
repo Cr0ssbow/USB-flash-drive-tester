@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -6,6 +8,7 @@ namespace FlashTest.Core.Downloads;
 public enum DownloadCategory
 {
     WindowsIso,
+    OvgorskiyBuilds,
     UbuntuIso,
     FlashUtility
 }
@@ -18,33 +21,68 @@ public sealed record DownloadCatalogItem(
     bool IsDirectDownload,
     string FallbackUrl,
     string DefaultFileName,
-    bool IsIsoImage);
+    bool IsIsoImage,
+    bool IsForumMirrorLookup = false);
+
+public sealed record OvgorskiyBuildEntry(
+    string Title,
+    string ForumTopicUrl);
+
+public sealed record CloudMirrorLink(
+    string Provider,
+    string Url);
 
 /// <summary>
-/// Provides official OS ISO and USB boot tool entries, resolving latest direct URLs
-/// for Ubuntu releases, Rufus, and Ventoy when online.
+/// Provides official OS ISO and USB boot tool entries, resolves latest Ubuntu/Rufus/Ventoy URLs,
+/// and parses OVGorskiy Windows builds and their Yandex.Disk / Mail.ru Cloud mirror links.
 /// </summary>
 public sealed partial class DownloadCatalogService
 {
     private static readonly HttpClient Http = CreateClient();
 
+    static DownloadCatalogService()
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+    }
+
     public static IReadOnlyList<DownloadCatalogItem> GetCatalog() =>
     [
-        // Windows ISOs & Evaluation Center
-        new("win11-iso", "Windows 11 (официальный ISO)",
-            "Официальный сайт Microsoft (выберите язык на странице — скачается ISO)",
+        // Official Microsoft Direct Downloaders & Pages
+        new("mct-win11", "Windows 11 — официальный загрузчик Microsoft (Media Creation Tool)",
+            "Прямое скачивание .exe Microsoft: сам скачает официальный ISO Windows 11 или запишет флешку",
+            DownloadCategory.WindowsIso, IsDirectDownload: true,
+            "https://go.microsoft.com/fwlink/?linkid=2156295", "MediaCreationTool_Win11.exe", IsIsoImage: false),
+
+        new("mct-win10", "Windows 10 — официальный загрузчик Microsoft (Media Creation Tool)",
+            "Прямое скачивание .exe Microsoft: сам скачает официальный ISO Windows 10 или запишет флешку",
+            DownloadCategory.WindowsIso, IsDirectDownload: true,
+            "https://go.microsoft.com/fwlink/?LinkId=2265055", "MediaCreationTool_Win10.exe", IsIsoImage: false),
+
+        new("win11-iso", "Windows 11 (страница ISO на сайте Microsoft)",
+            "Microsoft выдаёт одноразовую ссылку на 24 ч после выбора языка/редакции на странице",
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://www.microsoft.com/software-download/windows11", "Win11.iso", IsIsoImage: true),
 
-        new("win10-iso", "Windows 10 (официальный ISO / MCT)",
-            "Официальная страница загрузки Microsoft Windows 10",
+        new("win10-iso", "Windows 10 (страница ISO на сайте Microsoft)",
+            "Официальная страница Microsoft для загрузки Windows 10",
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://www.microsoft.com/software-download/windows10", "Win10.iso", IsIsoImage: true),
 
         new("win-server-iso", "Windows Server 2025 / 2022 (официальный ISO)",
-            "Центр ознакомительных версий Microsoft (официальные серверные ISO)",
+            "Центр ознакомительных версий Microsoft (выбор редакции на сайте)",
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://www.microsoft.com/evalcenter/", "WinServer.iso", IsIsoImage: true),
+
+        // OVGorskiy builds (fallback links + live parser from ovgorskiy.ru)
+        new("ovg-home", "Сборки Windows 10/11 by OVGorskiy (главный сайт ovgorskiy.ru)",
+            "Открыть официальный сайт автора с полным описанием сборок и контрольными суммами",
+            DownloadCategory.OvgorskiyBuilds, IsDirectDownload: false,
+            "https://ovgorskiy.ru/", "ovgorskiy.html", IsIsoImage: false),
+
+        new("ovg-forum", "Форум OVGorskiy (темы со ссылками на Яндекс.Диск и Облако Mail.ru)",
+            "Все актуальные раздачи сборок Windows 10 / 11 на форуме",
+            DownloadCategory.OvgorskiyBuilds, IsDirectDownload: false,
+            "https://forum.ovgorskiy.ru/index.php", "ovgorskiy-forum.html", IsIsoImage: false),
 
         // Ubuntu 26.04 / 24.04 / 22.04 Desktop & Server
         new("ubuntu-2604-desktop", "Ubuntu 26.04 LTS Desktop (64-bit)",
@@ -86,18 +124,98 @@ public sealed partial class DownloadCatalogService
         new("ventoy", "Ventoy (мультизагрузочная флешка, ZIP)",
             "Позволяет просто копировать несколько ISO на одну флешку (официальный GitHub)",
             DownloadCategory.FlashUtility, IsDirectDownload: true,
-            "https://github.com/ventoy/Ventoy/releases/download/v1.1.18/ventoy-1.1.18-windows.zip", "ventoy-windows.zip", IsIsoImage: false),
-
-        new("mct-win11", "Media Creation Tool (Windows 11)",
-            "Официальная утилита Microsoft для создания флешки или скачивания ISO Windows 11",
-            DownloadCategory.FlashUtility, IsDirectDownload: true,
-            "https://go.microsoft.com/fwlink/?linkid=2156295", "MediaCreationTool_Win11.exe", IsIsoImage: false),
-
-        new("mct-win10", "Media Creation Tool (Windows 10)",
-            "Официальная утилита Microsoft для создания флешки или скачивания ISO Windows 10",
-            DownloadCategory.FlashUtility, IsDirectDownload: true,
-            "https://go.microsoft.com/fwlink/?LinkId=2265055", "MediaCreationTool_Win10.exe", IsIsoImage: false)
+            "https://github.com/ventoy/Ventoy/releases/download/v1.1.18/ventoy-1.1.18-windows.zip", "ventoy-windows.zip", IsIsoImage: false)
     ];
+
+    public static async Task<IReadOnlyList<OvgorskiyBuildEntry>> FetchOvgorskiyBuildsAsync(CancellationToken cancellationToken = default)
+    {
+        byte[] bytes = await Http.GetByteArrayAsync("https://ovgorskiy.ru/", cancellationToken);
+        string html = Encoding.GetEncoding(1251).GetString(bytes);
+        return ParseOvgorskiyHomepage(html);
+    }
+
+    public static async Task<IReadOnlyList<CloudMirrorLink>> FetchOvgorskiyMirrorsAsync(string forumTopicUrl, CancellationToken cancellationToken = default)
+    {
+        byte[] bytes = await Http.GetByteArrayAsync(forumTopicUrl, cancellationToken);
+        string html = Encoding.UTF8.GetString(bytes);
+        return ExtractCloudMirrors(html);
+    }
+
+    public static IReadOnlyList<OvgorskiyBuildEntry> ParseOvgorskiyHomepage(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return [];
+
+        string clean = Regex.Replace(html, "<!--.*?-->", string.Empty, RegexOptions.Singleline);
+        var headings = Regex.Matches(clean, @"<h[1-4][^>]*>(.*?)</h[1-4]>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        var topicLinks = Regex.Matches(clean, @"(?:https?:)?//forum\.ovgorskiy\.ru/viewtopic\.php\?f=(?:34|35)&(?:amp;)?t=\d+", RegexOptions.IgnoreCase);
+
+        var results = new List<OvgorskiyBuildEntry>();
+        var seenUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (Match link in topicLinks)
+        {
+            string url = link.Value.Replace("&amp;", "&");
+            if (url.StartsWith("//", StringComparison.Ordinal))
+            {
+                url = "https:" + url;
+            }
+
+            if (!seenUrls.Add(url)) continue;
+
+            // Find the closest preceding heading mentioning Windows
+            string? title = null;
+            for (int i = headings.Count - 1; i >= 0; i--)
+            {
+                if (headings[i].Index < link.Index)
+                {
+                    string rawText = Regex.Replace(headings[i].Groups[1].Value, "<[^>]+>", " ");
+                    string decoded = WebUtility.HtmlDecode(rawText)
+                        .Replace("®", "")
+                        .Replace("\u00A0", " ");
+                    decoded = Regex.Replace(decoded, @"\s+", " ").Trim();
+                    if (decoded.Contains("Windows", StringComparison.OrdinalIgnoreCase))
+                    {
+                        title = decoded;
+                        break;
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                results.Add(new OvgorskiyBuildEntry(title, url));
+            }
+        }
+
+        return results;
+    }
+
+    public static IReadOnlyList<CloudMirrorLink> ExtractCloudMirrors(string forumHtml)
+    {
+        if (string.IsNullOrWhiteSpace(forumHtml)) return [];
+
+        var matches = Regex.Matches(forumHtml, @"https?://(?:disk\.yandex\.[a-z]+|yadi\.sk|cloud\.mail\.ru|drive\.google\.com)/[^""'<\s]+", RegexOptions.IgnoreCase);
+        var results = new List<CloudMirrorLink>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (Match m in matches)
+        {
+            string url = WebUtility.HtmlDecode(m.Value).TrimEnd('.', ',', ')', ']');
+            if (!seen.Add(url)) continue;
+
+            string provider = url switch
+            {
+                var u when u.Contains("yandex", StringComparison.OrdinalIgnoreCase) || u.Contains("yadi.sk", StringComparison.OrdinalIgnoreCase) => "Яндекс.Диск",
+                var u when u.Contains("cloud.mail.ru", StringComparison.OrdinalIgnoreCase) => "Облако Mail.ru",
+                var u when u.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) => "Google Drive",
+                _ => "Зеркало"
+            };
+
+            results.Add(new CloudMirrorLink(provider, url));
+        }
+
+        return results;
+    }
 
     public static async Task<(string Url, string FileName)> ResolveLatestDirectUrlAsync(
         DownloadCatalogItem item,
@@ -145,7 +263,7 @@ public sealed partial class DownloadCatalogService
         }
         catch
         {
-            // Fall back cleanly to verified fallback URL if GitHub API / directory listing is unreachable
+            // Fall back cleanly to verified fallback URL if API / directory listing is unreachable
         }
 
         return (item.FallbackUrl, item.DefaultFileName);

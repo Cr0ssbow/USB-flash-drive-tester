@@ -86,6 +86,51 @@ public class IsoAndCatalogAndTemperatureTests
     }
 
     [Fact]
+    public void ParseOvgorskiyBuilds_ExtractsActiveBuildsAndSkipsCommentedBlocks()
+    {
+        const string sampleHtml = """
+            <div>
+              <h3>Microsoft&reg; Windows&reg; 11 Pro 26H2 RU by OVGorskiy 10.2026&nbsp;</h3>
+              <p>Описание <a href="https://forum.ovgorskiy.ru/viewtopic.php?f=35&t=5708">на форуме</a></p>
+            </div>
+            <!--
+            <div>
+              <h3>Microsoft&reg; Windows 7 SP1 Old 2024</h3>
+              <p><a href="https://forum.ovgorskiy.ru/viewtopic.php?f=22&t=1111">на форуме</a></p>
+            </div>
+            -->
+            <div>
+              <h4>Microsoft&reg; Windows&reg; 10 Enterprise LTSC 21H2 RU by OVGorskiy 11.2026</h4>
+              <p><a href="//forum.ovgorskiy.ru/viewtopic.php?f=34&t=5714">на форуме</a></p>
+            </div>
+            """;
+
+        var builds = DownloadCatalogService.ParseOvgorskiyHomepage(sampleHtml);
+
+        Assert.Equal(2, builds.Count);
+        Assert.Contains("Windows 11 Pro 26H2", builds[0].Title);
+        Assert.Equal("https://forum.ovgorskiy.ru/viewtopic.php?f=35&t=5708", builds[0].ForumTopicUrl);
+        Assert.Contains("Windows 10 Enterprise LTSC", builds[1].Title);
+        Assert.Equal("https://forum.ovgorskiy.ru/viewtopic.php?f=34&t=5714", builds[1].ForumTopicUrl);
+    }
+
+    [Fact]
+    public void ExtractCloudMirrors_FindsYandexAndMailRuLinks()
+    {
+        const string forumHtml = """
+            <a href="https://cloud.mail.ru/public/UoEK/aUY49qeFL">Mail.ru</a>
+            <a href="https://disk.yandex.ru/d/TCeDJK5eqpysGg">Яндекс Диск</a>
+            <a href="https://disk.yandex.ru/d/TCeDJK5eqpysGg">Duplicate</a>
+            """;
+
+        var mirrors = DownloadCatalogService.ExtractCloudMirrors(forumHtml);
+
+        Assert.Equal(2, mirrors.Count);
+        Assert.Contains(mirrors, m => m.Provider == "Облако Mail.ru" && m.Url == "https://cloud.mail.ru/public/UoEK/aUY49qeFL");
+        Assert.Contains(mirrors, m => m.Provider == "Яндекс.Диск" && m.Url == "https://disk.yandex.ru/d/TCeDJK5eqpysGg");
+    }
+
+    [Fact]
     public void TemperatureParser_ReadsValidCelsius_AndRejectsSentinel()
     {
         byte[] buffer = new byte[48];
