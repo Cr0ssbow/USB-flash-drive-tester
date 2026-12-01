@@ -58,3 +58,4 @@ jobs:
               --title "FlashTest $tag" `
               --notes "Автономный исполняемый файл **FlashTest.exe** для Windows 10/11 (x64). Не требует отдельной установки .NET."
           }
+

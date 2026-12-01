@@ -1,9 +1,9 @@
 <Window x:Class="FlashTest.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="FlashTest — Диагностика и восстановление USB-флешек"
+        Title="FlashTest — Диагностика, ремонт и запись USB-флешек"
         Icon="pack://application:,,,/Assets/app.ico"
-        Width="1280" Height="890" MinWidth="1020" MinHeight="740"
+        Width="1320" Height="910" MinWidth="1040" MinHeight="750"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBgBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}"
@@ -57,6 +57,8 @@
 
         <SolidColorBrush x:Key="SecondaryBtnBgBrush" Color="#60223047"/>
         <SolidColorBrush x:Key="SecondaryBtnHoverBgBrush" Color="#84314463"/>
+        <SolidColorBrush x:Key="ActiveTabBgBrush" Color="#750284C7"/>
+        <SolidColorBrush x:Key="ActiveTabBorderBrush" Color="#997DD3FC"/>
 
         <LinearGradientBrush x:Key="ProgressFillBrush" StartPoint="0,0" EndPoint="1,0">
             <GradientStop Color="#38BDF8" Offset="0"/>
@@ -73,6 +75,26 @@
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="14"/>
             <Setter Property="Effect" Value="{StaticResource GlassShadow}"/>
+        </Style>
+
+        <!-- Instant (?) Help Badge -->
+        <Style TargetType="Border" x:Key="HelpBadgeStyle">
+            <Setter Property="Width" Value="20"/>
+            <Setter Property="Height" Value="20"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBgBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlHoverBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Help"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="0"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+            <Setter Property="ToolTipService.BetweenShowDelay" Value="0"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ItemHoverBrush}"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Frosted ToolTip -->
@@ -186,6 +208,13 @@
             </Setter>
         </Style>
 
+        <!-- Glass Navigation Tab Button -->
+        <Style TargetType="Button" x:Key="NavTabButton" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
         <!-- Glass Danger Button -->
         <Style TargetType="Button" x:Key="DangerButton" BasedOn="{StaticResource PrimaryButton}">
             <Setter Property="Background">
@@ -236,6 +265,8 @@
             <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="0"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
@@ -266,6 +297,8 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTipService.InitialShowDelay" Value="0"/>
+            <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBox">
@@ -456,17 +489,16 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Row 0: Brand Header with Logo & Theme Toggle -->
+            <!-- Row 0: Brand Header + Navigation Tabs + Temperature + Theme Toggle -->
             <Grid Grid.Row="0" Margin="2,0,2,10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
@@ -478,388 +510,702 @@
                            Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Border>
 
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,22,0">
                     <TextBlock Text="FlashTest" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    <TextBlock Text="Диагностика скорости, реальной памяти и восстановление живых разделов USB"
+                    <TextBlock Text="Диагностика, ремонт и загрузка USB"
                                FontSize="11.5" Foreground="{DynamicResource SecondaryTextBrush}"/>
                 </StackPanel>
 
-                <Button x:Name="ThemeToggleButton" Grid.Column="2"
+                <!-- Section Navigation Tabs -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="TabDiagnosticsButton" Content="🔍 Проверка и разделы"
+                            Style="{StaticResource NavTabButton}"
+                            Background="{DynamicResource ActiveTabBgBrush}"
+                            BorderBrush="{DynamicResource ActiveTabBorderBrush}"
+                            Click="TabDiagnosticsButton_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="TabIsoInstallButton" Content="💿 Установка ISO"
+                            Style="{StaticResource NavTabButton}"
+                            Click="TabIsoInstallButton_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="TabDownloadsButton" Content="🌐 Центр загрузок"
+                            Style="{StaticResource NavTabButton}"
+                            Click="TabDownloadsButton_Click"/>
+                </StackPanel>
+
+                <!-- USB Temperature Indicator -->
+                <Border Grid.Column="3" Background="{DynamicResource GlassCardBackground}"
+                        BorderBrush="{DynamicResource GlassCardBorder}" BorderThickness="1"
+                        CornerRadius="10" Padding="10,6" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="TemperatureBadgeText" Text="🌡 Н/Д"
+                                   FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Border Style="{StaticResource HelpBadgeStyle}">
+                            <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border.ToolTip>
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run Text="Температура накопителя" FontWeight="Bold" Foreground="#38BDF8"/>
+                                    <LineBreak/>
+                                    <Run Text="Показывается в реальном времени, если контроллер вашей флешки или USB-SSD имеет встроенный термодатчик (S.M.A.R.T. / NVMe / UASP)."/>
+                                    <LineBreak/>
+                                    <Run Text="Большинство обычных недорогих флешек аппаратно не передают температуру в Windows — тогда отображается «Н/Д (нет датчика)»."/>
+                                </TextBlock>
+                            </Border.ToolTip>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Button x:Name="ThemeToggleButton" Grid.Column="4"
                         Content="☀ Светлая тема"
                         Style="{StaticResource SecondaryButton}"
                         Click="ThemeToggleButton_Click"
                         VerticalAlignment="Center"/>
             </Grid>
 
-            <!-- Row 1: Drive Selection & Controls -->
-            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+            <!-- Row 1: Shared Manual USB Drive Selection Bar -->
+            <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
 
-                    <Grid Grid.Row="0">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="USB-накопитель (ручной выбор):" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <Border Style="{StaticResource HelpBadgeStyle}">
+                            <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border.ToolTip>
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run Text="Безопасный ручной выбор" FontWeight="Bold" Foreground="#10B981"/>
+                                    <LineBreak/>
+                                    <Run Text="Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную."/>
+                                </TextBlock>
+                            </Border.ToolTip>
+                        </Border>
+                    </StackPanel>
+
+                    <ComboBox x:Name="DriveComboBox" Grid.Column="1" Height="34"
+                              VerticalContentAlignment="Center"
+                              DisplayMemberPath="DisplayName"
+                              SelectionChanged="DriveComboBox_SelectionChanged"
+                              Margin="0,0,10,0"/>
+
+                    <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="Обновить список"
+                            Style="{StaticResource SecondaryButton}"
+                            Click="RefreshDrivesButton_Click" Margin="0,0,12,0"/>
+
+                    <TextBlock x:Name="DriveNoticeText" Grid.Column="3"
+                               Text="Выберите флешку вручную"
+                               VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                </Grid>
+            </Border>
+
+            <!-- ==================== SECTION 1: DIAGNOSTICS & PARTITIONS ==================== -->
+            <Grid x:Name="DiagnosticsSection" Grid.Row="2" Visibility="Visible">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Scan Mode & Action Controls -->
+                <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                            <TextBlock Text="Режим:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="ScanModeComboBox" Width="330" Height="32" VerticalContentAlignment="Center"
+                                      SelectedIndex="0" Margin="0,0,6,0">
+                                <ComboBoxItem Content="Полная проверка (Запись + Чтение) — стирает данные!" Tag="Full"/>
+                                <ComboBoxItem Content="Только чтение и скорость (безопасно для файлов)" Tag="ReadOnly"/>
+                            </ComboBox>
+                            <Border Style="{StaticResource HelpBadgeStyle}">
+                                <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border.ToolTip>
+                                    <StackPanel>
+                                        <TextBlock Text="Отличие режимов проверки:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,6">
+                                            <Run Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold" Foreground="#F87171"/>
+                                            <Run Text="записывает уникальные проверочные метки в каждый блок, затем считывает их обратно. Измеряет скорость записи и чтения, находит все битые участки (запись/чтение/данные) и ловит поддельные флешки с перезаписью по кругу. Стирает все файлы на флешке!"/>
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
+                                            <Run Text="открывает диск строго на чтение — ваши файлы не трогает. Измеряет скорость чтения и находит нечитаемые блоки, но не может проверить ошибки записи и поддельный объём."/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border.ToolTip>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Блок:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="ChunkSizeComboBox" Width="95" Height="32" VerticalContentAlignment="Center"
+                                      SelectedIndex="1" Margin="0,0,6,0">
+                                <ComboBoxItem Content="4 МБ" Tag="4"/>
+                                <ComboBoxItem Content="16 МБ" Tag="16"/>
+                                <ComboBoxItem Content="64 МБ" Tag="64"/>
+                            </ComboBox>
+                            <Border Style="{StaticResource HelpBadgeStyle}">
+                                <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border.ToolTip>
+                                    <StackPanel>
+                                        <TextBlock Text="На что влияет размер блока:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                            <Run Text="• 4 МБ — " FontWeight="SemiBold"/>
+                                            <Run Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                            <Run Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
+                                            <Run Text="оптимальный баланс между скоростью и точностью."/>
+                                        </TextBlock>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="• 64 МБ — " FontWeight="SemiBold"/>
+                                            <Run Text="быстрее на крупных флешках, но границы битых зон округляются с шагом 64 МБ."/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border.ToolTip>
+                            </Border>
+                        </StackPanel>
+
+                        <Button x:Name="StartScanButton" Grid.Column="5" Content="Начать диагностику"
+                                Style="{StaticResource PrimaryButton}"
+                                IsEnabled="False"
+                                Click="StartScanButton_Click" Margin="0,0,8,0"/>
+
+                        <Button x:Name="StopScanButton" Grid.Column="6" Content="Остановить"
+                                Style="{StaticResource DangerButton}"
+                                IsEnabled="False"
+                                Click="StopScanButton_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- Progress bar -->
+                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <Grid Margin="0,0,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold"/>
+                                <TextBlock x:Name="LiveStatsTextBlock" Grid.Column="1" Text="" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            </Grid>
+                            <ProgressBar x:Name="ScanProgressBar" Style="{StaticResource GlassProgressBar}"
+                                         Minimum="0" Maximum="100" Value="0"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource SpeedBadgeBgBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
+                            <TextBlock x:Name="CurrentSpeedBadge" Text="0.0 МБ/с"
+                                       FontSize="17" FontWeight="Bold" Foreground="#0284C7"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- KPI Summary -->
+                <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,10">
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Реальная память / Заявлено" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock x:Name="CapacityValueText" Text="— / —" FontSize="19" FontWeight="Bold" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Скорость записи (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock x:Name="WriteSpeedText" Text="— МБ/с" FontSize="19" FontWeight="Bold" Foreground="#0EA5E9" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="Скорость чтения (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock x:Name="ReadSpeedText" Text="— МБ/с" FontSize="19" FontWeight="Bold" Foreground="#10B981" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Диагноз накопителя" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                            <TextBlock x:Name="VerdictText" Text="Не проверено" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Health Recommendation Banner (shown after scan) -->
+                <Border x:Name="AdviceBanner" Grid.Row="3" Style="{StaticResource CardStyle}" Padding="12,9" Margin="0,0,0,10" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="AdviceTitleText" FontWeight="Bold" FontSize="13.5" Margin="0,0,0,2"/>
+                        <TextBlock x:Name="AdviceBodyText" Foreground="{DynamicResource PrimaryTextBrush}" FontSize="12.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Charts + Ranges -->
+                <Grid Grid.Row="4" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="0.85*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Block Map + Speed Chart -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Карта блоков памяти (от 0 ГБ до конца)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                        BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" Padding="6">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl x:Name="BlockMapItems">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Width="14" Height="14" Margin="1.5" CornerRadius="3"
+                                                            Background="{Binding Brush}" ToolTip="{Binding Tooltip}"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Border Width="12" Height="12" Background="#38BDF8" CornerRadius="3" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Записано" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                    <Border Width="12" Height="12" Background="#10B981" CornerRadius="3" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Живой" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                    <Border Width="12" Height="12" Background="#EF4444" CornerRadius="3" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Битый" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
+                                    <Border Width="12" Height="12" Background="#F59E0B" CornerRadius="3" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Поддельный объём" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="График скорости по объёму (МБ/с)" FontWeight="SemiBold" Margin="0,0,18,0"/>
+                                    <TextBlock Text="■ Запись" Foreground="#0EA5E9" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="■ Чтение" Foreground="#10B981" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                        BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
+                                    <Canvas x:Name="SpeedChartCanvas" ClipToBounds="True"
+                                            SizeChanged="SpeedChartCanvas_SizeChanged"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Right: Ranges Table + Live Diagnostic Log -->
+                    <Grid Grid.Column="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="1.1*"/>
+                            <RowDefinition Height="12"/>
+                            <RowDefinition Height="0.9*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Карта разделов (с какого по какой ГБ живые и битые)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="RangesDataGrid" Grid.Row="1">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="От (ГБ)" Binding="{Binding StartGBText}" Width="68"/>
+                                        <DataGridTextColumn Header="До (ГБ)" Binding="{Binding EndGBText}" Width="68"/>
+                                        <DataGridTextColumn Header="Объём" Binding="{Binding LengthGBText}" Width="74"/>
+                                        <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
+                                        <DataGridTextColumn Header="Детали" Binding="{Binding Details}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Журнал диагностики (события в реальном времени)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                        BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9">
+                                    <TextBox x:Name="DiagnosticLogBox"
+                                             Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
+                                             BorderThickness="0"
+                                             FontFamily="Consolas" FontSize="11.5"
+                                             IsReadOnly="True" TextWrapping="Wrap"
+                                             VerticalScrollBarVisibility="Auto"
+                                             Padding="9"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- Recovery Partitioning Panel -->
+                <Border Grid.Row="5" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="4. Сборка живых участков в разделы:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <Border Style="{StaticResource HelpBadgeStyle}">
+                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border.ToolTip>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="Отрезание битых участков" FontWeight="Bold" Foreground="#38BDF8"/>
+                                            <LineBreak/>
+                                            <Run Text="• «Один самый большой живой раздел» — превращает флешку в один обычный диск, используя лучший исправный участок."/>
+                                            <LineBreak/>
+                                            <Run Text="• «Все живые разделы» — если битая область посередине, создаёт несколько отдельных рабочих дисков вокруг дыры."/>
+                                            <LineBreak/>
+                                            <Run Text="• GPT (до 128 разделов) рекомендуется для Windows 10/11; exFAT подходит для файлов больше 4 ГБ."/>
+                                        </TextBlock>
+                                    </Border.ToolTip>
+                                </Border>
+                            </StackPanel>
+                            <RadioButton x:Name="SingleLargestRadio" Content="Один самый большой живой раздел"
+                                         Foreground="{DynamicResource PrimaryTextBrush}" IsChecked="True" Margin="0,0,0,5"
+                                         Checked="PartitionOptionChanged"/>
+                            <RadioButton x:Name="AllHealthyRadio" Content="Все живые разделы (отдельными томами)"
+                                         Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,9"
+                                         Checked="PartitionOptionChanged"/>
+
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Таблица:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="TableStyleComboBox" Width="100" Height="30" SelectedIndex="0"
+                                          SelectionChanged="PartitionOptionChanged" Margin="0,0,12,0">
+                                    <ComboBoxItem Content="GPT" Tag="GPT"/>
+                                    <ComboBoxItem Content="MBR" Tag="MBR"/>
+                                </ComboBox>
+
+                                <TextBlock Text="ФС:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="FileSystemComboBox" Width="95" Height="30" SelectedIndex="0"
+                                          SelectionChanged="PartitionOptionChanged">
+                                    <ComboBoxItem Content="exFAT" Tag="EXFAT"/>
+                                    <ComboBoxItem Content="NTFS" Tag="NTFS"/>
+                                    <ComboBoxItem Content="FAT32" Tag="FAT32"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="90"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Предпросмотр создаваемых разделов:" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,0,4"/>
+                            <DataGrid x:Name="PlannedPartitionsGrid" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="35"/>
+                                    <DataGridTextColumn Header="Метка" Binding="{Binding Label}" Width="90"/>
+                                    <DataGridTextColumn Header="Начало (ГБ)" Binding="{Binding OffsetGBText}" Width="95"/>
+                                    <DataGridTextColumn Header="Конец (ГБ)" Binding="{Binding EndGBText}" Width="95"/>
+                                    <DataGridTextColumn Header="Размер (ГБ)" Binding="{Binding SizeGBText}" Width="95"/>
+                                    <DataGridTextColumn Header="ФС" Binding="{Binding FileSystemText}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock x:Name="PartitionWarningText" Grid.Row="2" Foreground="#D97706" FontSize="11"
+                                       TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </Grid>
+
+                        <StackPanel Grid.Column="4" VerticalAlignment="Center">
+                            <Button x:Name="ApplyPartitionsButton"
+                                    Content="Создать разделы&#x0a;и отформатировать"
+                                    Style="{StaticResource DangerButton}"
+                                    Width="190" Height="56"
+                                    IsEnabled="False"
+                                    Click="ApplyPartitionsButton_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== SECTION 2: ISO INSTALLER ==================== -->
+            <Grid x:Name="IsoInstallerSection" Grid.Row="2" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- ISO Safety Banner -->
+                <Border x:Name="IsoSafetyBanner" Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock x:Name="IsoSafetyTitleText"
+                                       Text="Перед записью Windows / Linux ISO проверьте флешку на битые участки"
+                                       FontWeight="Bold" FontSize="14" Margin="0,0,0,4"/>
+                            <TextBlock x:Name="IsoSafetyBodyText"
+                                       Text="Если на флешке есть битые сектора (например, после первых 6 ГБ), образ системы повредится и установка Windows прервётся с ошибкой."
+                                       Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <Button x:Name="GoToDiagnosticsButton" Grid.Column="1"
+                                Content="Проверить флешку →"
+                                Style="{StaticResource SecondaryButton}"
+                                VerticalAlignment="Center"
+                                Click="GoToDiagnosticsButton_Click"/>
+                    </Grid>
+                </Border>
+
+                <!-- ISO Source & Options Card -->
+                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="ISO-образ:" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                            <Border Grid.Column="1" Background="{DynamicResource GlassInnerBackground}"
+                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" Margin="0,0,10,0">
+                                <TextBox x:Name="IsoPathTextBox" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
+                                         BorderThickness="0" Padding="10,7" VerticalContentAlignment="Center"
+                                         TextChanged="IsoPathTextBox_TextChanged"/>
+                            </Border>
+                            <Button x:Name="BrowseIsoButton" Grid.Column="2" Content="Выбрать .ISO..."
+                                    Style="{StaticResource SecondaryButton}" Click="BrowseIsoButton_Click" Margin="0,0,10,0"/>
+                            <Button Grid.Column="3" Content="Скачать ISO в Центре загрузок →"
+                                    Style="{StaticResource SecondaryButton}" Click="TabDownloadsButton_Click"/>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                                <TextBlock Text="Способ записи:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
+                                <ComboBox x:Name="IsoWriteModeComboBox" Width="380" Height="34" SelectedIndex="0" Margin="0,0,6,0">
+                                    <ComboBoxItem Content="Автоопределение (Windows UEFI или Linux Hybrid)" Tag="Auto"/>
+                                    <ComboBoxItem Content="Windows 10/11/Server UEFI (FAT32 + авторазбиение >4 ГБ)" Tag="Windows"/>
+                                    <ComboBoxItem Content="Ubuntu / Linux (прямая побайтовая запись образа)" Tag="Raw"/>
+                                </ComboBox>
+                                <Border Style="{StaticResource HelpBadgeStyle}">
+                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border.ToolTip>
+                                        <StackPanel>
+                                            <TextBlock Text="Какой способ выбрать:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                                <Run Text="• Автоопределение: " FontWeight="SemiBold" Foreground="#10B981"/>
+                                                <Run Text="программа сама заглядывает внутрь ISO. Если это Windows — готовит загрузочный UEFI-раздел (и автоматически режет большой install.wim > 4 ГБ для FAT32); если Ubuntu/Linux — пишет образ напрямую."/>
+                                            </TextBlock>
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run Text="• Прямая запись: " FontWeight="SemiBold"/>
+                                                <Run Text="аналог записи dd/Rufus DD-mode для гибридных образов Ubuntu Desktop/Server."/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border.ToolTip>
+                                </Border>
+                            </StackPanel>
+
+                            <Button x:Name="WriteIsoButton" Grid.Column="3" Content="Записать ISO на флешку"
+                                    Style="{StaticResource PrimaryButton}"
+                                    IsEnabled="False"
+                                    Click="WriteIsoButton_Click" Margin="0,0,8,0"/>
+
+                            <Button x:Name="CancelIsoWriteButton" Grid.Column="4" Content="Отменить"
+                                    Style="{StaticResource DangerButton}"
+                                    IsEnabled="False"
+                                    Click="CancelIsoWriteButton_Click"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- ISO Write Progress -->
+                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,12" Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock x:Name="IsoStatusTextBlock" Text="Выберите USB-флешку и файл .ISO для записи." FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <ProgressBar x:Name="IsoProgressBar" Style="{StaticResource GlassProgressBar}" Minimum="0" Maximum="100" Value="0"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource SpeedBadgeBgBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
+                                CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
+                            <TextBlock x:Name="IsoSpeedBadge" Text="0.0 МБ/с" FontSize="16" FontWeight="Bold" Foreground="#0284C7"/>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- ISO Write Log -->
+                <Border Grid.Row="3" Style="{StaticResource CardStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Журнал записи ISO-образа" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
+                                BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9">
+                            <TextBox x:Name="IsoLogBox" Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
+                                     BorderThickness="0" FontFamily="Consolas" FontSize="12"
+                                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="10"/>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ==================== SECTION 3: DOWNLOAD CENTER ==================== -->
+            <Grid x:Name="DownloadCenterSection" Grid.Row="2" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Filter & Download Folder Header -->
+                <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,12">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Text="USB-накопитель (ручной выбор):" VerticalAlignment="Center"
-                                   FontWeight="SemiBold" Margin="0,0,10,0"/>
-
-                        <ComboBox x:Name="DriveComboBox" Grid.Column="1" Height="36"
-                                  VerticalContentAlignment="Center"
-                                  DisplayMemberPath="DisplayName"
-                                  SelectionChanged="DriveComboBox_SelectionChanged"
-                                  Margin="0,0,10,0"/>
-
-                        <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="Обновить список"
-                                Style="{StaticResource SecondaryButton}"
-                                Click="RefreshDrivesButton_Click" Margin="0,0,10,0"/>
-
-                        <Button x:Name="StartScanButton" Grid.Column="3" Content="Начать диагностику"
-                                Style="{StaticResource PrimaryButton}"
-                                IsEnabled="False"
-                                Click="StartScanButton_Click" Margin="0,0,8,0"/>
-
-                        <Button x:Name="StopScanButton" Grid.Column="4" Content="Остановить"
-                                Style="{StaticResource DangerButton}"
-                                IsEnabled="False"
-                                Click="StopScanButton_Click"/>
-                    </Grid>
-
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                        <TextBlock Text="Режим:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
-                        <ComboBox x:Name="ScanModeComboBox" Width="345" Height="32" VerticalContentAlignment="Center"
-                                  SelectedIndex="0" Margin="0,0,18,0">
-                            <ComboBox.ToolTip>
-                                <StackPanel>
-                                    <TextBlock Text="Отличие режимов проверки:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
-                                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,6">
-                                        <Run Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold"/>
-                                        <Run Text="записывает уникальные проверочные метки в каждый сектор, затем читает их обратно. Замеряет реальную скорость записи и чтения, находит битые сектора (запись/чтение/ошибка данных) и выявляет поддельный зацикленный объём. Полностью стирает все файлы!"/>
-                                    </TextBlock>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
-                                        <Run Text="не записывает ни байта и полностью сохраняет файлы. Замеряет скорость чтения и ищет нечитаемые сектора, но не может проверить запись и поддельный объём."/>
-                                    </TextBlock>
-                                </StackPanel>
-                            </ComboBox.ToolTip>
-                            <ComboBoxItem Content="Полная проверка (Запись + Чтение) — стирает данные!" Tag="Full">
-                                <ComboBoxItem.ToolTip>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="Полная проверка (Запись + Чтение)" FontWeight="Bold" Foreground="#F87171"/>
-                                        <LineBreak/>
-                                        <Run Text="• Проход 1: пишет уникальные секторные метки, замеряет скорость записи и ловит перезапись по кругу."/>
-                                        <LineBreak/>
-                                        <Run Text="• Проход 2: считывает данные обратно, замеряет скорость чтения и проверяет целостность каждого бита."/>
-                                        <LineBreak/>
-                                        <Run Text="• Внимание: удаляет все файлы с выбранной флешки!"/>
-                                    </TextBlock>
-                                </ComboBoxItem.ToolTip>
-                            </ComboBoxItem>
-                            <ComboBoxItem Content="Только чтение и скорость (безопасно для файлов)" Tag="ReadOnly">
-                                <ComboBoxItem.ToolTip>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="Только чтение и скорость" FontWeight="Bold" Foreground="#10B981"/>
-                                        <LineBreak/>
-                                        <Run Text="• Открывает диск строго на чтение — ваши файлы не затрагиваются."/>
-                                        <LineBreak/>
-                                        <Run Text="• Замеряет скорость чтения по всей длине и находит нечитаемые участки."/>
-                                        <LineBreak/>
-                                        <Run Text="• Ограничение: не проверяет ошибки записи и не выявляет поддельный объём."/>
-                                    </TextBlock>
-                                </ComboBoxItem.ToolTip>
-                            </ComboBoxItem>
-                        </ComboBox>
-
-                        <TextBlock Text="Размер блока:" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,8,0"/>
-                        <ComboBox x:Name="ChunkSizeComboBox" Width="105" Height="32" VerticalContentAlignment="Center"
-                                  SelectedIndex="1" Margin="0,0,18,0">
-                            <ComboBox.ToolTip>
-                                <StackPanel>
-                                    <TextBlock Text="На что влияет размер блока:" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
-                                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                        <Run Text="• 4 МБ — " FontWeight="SemiBold"/>
-                                        <Run Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
-                                    </TextBlock>
-                                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                        <Run Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
-                                        <Run Text="золотая середина между скоростью и точностью карты."/>
-                                    </TextBlock>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="• 64 МБ — " FontWeight="SemiBold"/>
-                                        <Run Text="проверка идёт быстрее и лучше видна максимальная скорость на больших флешках, но точность границ — с шагом 64 МБ."/>
-                                    </TextBlock>
-                                </StackPanel>
-                            </ComboBox.ToolTip>
-                            <ComboBoxItem Content="4 МБ" Tag="4"
-                                          ToolTip="Высокая точность границ битых зон (шаг 4 МБ), но проверка идёт дольше."/>
-                            <ComboBoxItem Content="16 МБ" Tag="16"
-                                          ToolTip="Оптимальный выбор: хорошая точность и быстрая проверка (рекомендуется)."/>
-                            <ComboBoxItem Content="64 МБ" Tag="64"
-                                          ToolTip="Быстрая проверка больших флешек, границы битых зон определяются с шагом 64 МБ."/>
-                        </ComboBox>
-
-                        <TextBlock x:Name="DriveNoticeText"
-                                   Text="Автовыбор отключён: выберите флешку вручную. Системные и внутренние диски скрыты."
-                                   VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- Row 2: Progress bar -->
-            <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,16,0">
-                        <Grid Margin="0,0,0,7">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="StatusTextBlock" Text="Ожидание выбора диска..." FontWeight="SemiBold"/>
-                            <TextBlock x:Name="LiveStatsTextBlock" Grid.Column="1" Text="" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                        </Grid>
-                        <ProgressBar x:Name="ScanProgressBar" Style="{StaticResource GlassProgressBar}"
-                                     Minimum="0" Maximum="100" Value="0"/>
-                    </StackPanel>
-                    <Border Grid.Column="1" Background="{DynamicResource SpeedBadgeBgBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
-                            CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
-                        <TextBlock x:Name="CurrentSpeedBadge" Text="0.0 МБ/с"
-                                   FontSize="17" FontWeight="Bold" Foreground="#0284C7"/>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <!-- Row 3: KPI Summary -->
-            <UniformGrid Grid.Row="3" Columns="4" Margin="0,0,0,10">
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="Реальная память / Заявлено" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                        <TextBlock x:Name="CapacityValueText" Text="— / —" FontSize="20" FontWeight="Bold" Margin="0,5,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="Скорость записи (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                        <TextBlock x:Name="WriteSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#0EA5E9" Margin="0,5,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="4,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="Скорость чтения (средн. / пик)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                        <TextBlock x:Name="ReadSpeedText" Text="— МБ/с" FontSize="20" FontWeight="Bold" Foreground="#10B981" Margin="0,5,0,0"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="4,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Диагноз накопителя" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                        <TextBlock x:Name="VerdictText" Text="Не проверено" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Margin="0,5,0,0"/>
-                    </StackPanel>
-                </Border>
-            </UniformGrid>
-
-            <!-- Row 4: Charts + Ranges -->
-            <Grid Grid.Row="4" Margin="0,0,0,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.15*"/>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="0.85*"/>
-                </Grid.ColumnDefinitions>
-
-                <!-- Left: Block Map + Speed Chart -->
-                <Grid Grid.Column="0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="12"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Карта блоков памяти (от 0 ГБ до конца)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
-                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" Padding="6">
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl x:Name="BlockMapItems">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal"/>
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Width="14" Height="14" Margin="1.5" CornerRadius="3"
-                                                        Background="{Binding Brush}" ToolTip="{Binding Tooltip}"/>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                            </Border>
-                            <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,0">
-                                <Border Width="12" Height="12" Background="#38BDF8" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Записано (ждёт проверки)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
-                                <Border Width="12" Height="12" Background="#10B981" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Живой" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
-                                <Border Width="12" Height="12" Background="#EF4444" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Битый" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11" Margin="0,0,12,0"/>
-                                <Border Width="12" Height="12" Background="#F59E0B" CornerRadius="3" Margin="0,0,5,0"/>
-                                <TextBlock Text="Поддельный объём" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="11"/>
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Text="График скорости по объёму (МБ/с)" FontWeight="SemiBold" Margin="0,0,18,0"/>
-                                <TextBlock Text="■ Запись" Foreground="#0EA5E9" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="■ Чтение" Foreground="#10B981" FontSize="12" VerticalAlignment="Center"/>
-                            </StackPanel>
-                            <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
-                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9" ClipToBounds="True">
-                                <Canvas x:Name="SpeedChartCanvas" ClipToBounds="True"
-                                        SizeChanged="SpeedChartCanvas_SizeChanged"/>
-                            </Border>
-                        </Grid>
-                    </Border>
-                </Grid>
-
-                <!-- Right: Bad/Healthy Ranges Table + Live Diagnostic Log -->
-                <Grid Grid.Column="2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="1.15*"/>
-                        <RowDefinition Height="12"/>
-                        <RowDefinition Height="0.85*"/>
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Карта разделов (с какого по какой ГБ живые и битые)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <DataGrid x:Name="RangesDataGrid" Grid.Row="1">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="От (ГБ)" Binding="{Binding StartGBText}" Width="70"/>
-                                    <DataGridTextColumn Header="До (ГБ)" Binding="{Binding EndGBText}" Width="70"/>
-                                    <DataGridTextColumn Header="Объём" Binding="{Binding LengthGBText}" Width="75"/>
-                                    <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="140"/>
-                                    <DataGridTextColumn Header="Детали" Binding="{Binding Details}" Width="*"/>
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="Журнал диагностики (события и ошибки в реальном времени)" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                            <Border Grid.Row="1" Background="{DynamicResource GlassInnerBackground}"
-                                    BorderBrush="{DynamicResource GlassInnerBorder}" BorderThickness="1" CornerRadius="9">
-                                <TextBox x:Name="DiagnosticLogBox"
-                                         Background="Transparent" Foreground="{DynamicResource PrimaryTextBrush}"
-                                         BorderThickness="0"
-                                         FontFamily="Consolas" FontSize="11.5"
-                                         IsReadOnly="True" TextWrapping="Wrap"
-                                         VerticalScrollBarVisibility="Auto"
-                                         Padding="9"/>
-                            </Border>
-                        </Grid>
-                    </Border>
-                </Grid>
-            </Grid>
-
-            <!-- Row 5: Recovery Partitioning Panel -->
-            <Border Grid.Row="5" Style="{StaticResource CardStyle}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="4. Сборка живых участков в разделы:" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                        <RadioButton x:Name="SingleLargestRadio" Content="Один самый большой живой раздел"
-                                     Foreground="{DynamicResource PrimaryTextBrush}" IsChecked="True" Margin="0,0,0,5"
-                                     Checked="PartitionOptionChanged"/>
-                        <RadioButton x:Name="AllHealthyRadio" Content="Все живые разделы (отдельными томами)"
-                                     Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,9"
-                                     Checked="PartitionOptionChanged"/>
-
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Таблица:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <ComboBox x:Name="TableStyleComboBox" Width="105" Height="30" SelectedIndex="0"
-                                      SelectionChanged="PartitionOptionChanged" Margin="0,0,12,0">
-                                <ComboBoxItem Content="GPT" Tag="GPT"/>
-                                <ComboBoxItem Content="MBR" Tag="MBR"/>
-                            </ComboBox>
-
-                            <TextBlock Text="ФС:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <ComboBox x:Name="FileSystemComboBox" Width="100" Height="30" SelectedIndex="0"
-                                      SelectionChanged="PartitionOptionChanged">
-                                <ComboBoxItem Content="exFAT" Tag="EXFAT"/>
-                                <ComboBoxItem Content="NTFS" Tag="NTFS"/>
-                                <ComboBoxItem Content="FAT32" Tag="FAT32"/>
-                            </ComboBox>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Категория:" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button x:Name="FilterAllBtn" Content="Все" Style="{StaticResource NavTabButton}"
+                                    Background="{DynamicResource ActiveTabBgBrush}" BorderBrush="{DynamicResource ActiveTabBorderBrush}"
+                                    Click="DownloadFilter_Click" Tag="All" Margin="0,0,6,0"/>
+                            <Button x:Name="FilterWindowsBtn" Content="Windows" Style="{StaticResource NavTabButton}"
+                                    Click="DownloadFilter_Click" Tag="WindowsIso" Margin="0,0,6,0"/>
+                            <Button x:Name="FilterUbuntuBtn" Content="Ubuntu (22.04 / 24.04 / 26.04)" Style="{StaticResource NavTabButton}"
+                                    Click="DownloadFilter_Click" Tag="UbuntuIso" Margin="0,0,6,0"/>
+                            <Button x:Name="FilterToolsBtn" Content="Rufus / Ventoy / MCT" Style="{StaticResource NavTabButton}"
+                                    Click="DownloadFilter_Click" Tag="FlashUtility"/>
                         </StackPanel>
-                    </StackPanel>
 
-                    <Grid Grid.Column="2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="96"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="Предпросмотр создаваемых разделов:" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,0,4"/>
-                        <DataGrid x:Name="PlannedPartitionsGrid" Grid.Row="1">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="35"/>
-                                <DataGridTextColumn Header="Метка" Binding="{Binding Label}" Width="90"/>
-                                <DataGridTextColumn Header="Начало (ГБ)" Binding="{Binding OffsetGBText}" Width="95"/>
-                                <DataGridTextColumn Header="Конец (ГБ)" Binding="{Binding EndGBText}" Width="95"/>
-                                <DataGridTextColumn Header="Размер (ГБ)" Binding="{Binding SizeGBText}" Width="95"/>
-                                <DataGridTextColumn Header="ФС" Binding="{Binding FileSystemText}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                        <TextBlock x:Name="PartitionWarningText" Grid.Row="2" Foreground="#D97706" FontSize="11"
-                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="DownloadFolderText" Grid.Column="2" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,0,10,0"/>
+
+                        <Button Grid.Column="3" Content="Открыть папку загрузок" Style="{StaticResource SecondaryButton}"
+                                Click="OpenDownloadsFolderButton_Click"/>
                     </Grid>
+                </Border>
 
-                    <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                        <Button x:Name="ApplyPartitionsButton"
-                                Content="Создать разделы&#x0a;и отформатировать"
-                                Style="{StaticResource DangerButton}"
-                                Width="190" Height="58"
-                                IsEnabled="False"
-                                Click="ApplyPartitionsButton_Click"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+                <!-- Catalog List -->
+                <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="DownloadCatalogItems">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource GlassInnerBackground}"
+                                            BorderBrush="{DynamicResource GlassInnerBorder}"
+                                            BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12" Margin="0,2,0,0"/>
+                                            </StackPanel>
+
+                                            <Button Grid.Column="1" Content="{Binding ActionButtonText}"
+                                                    Style="{StaticResource PrimaryButton}"
+                                                    Tag="{Binding}"
+                                                    Click="DownloadCatalogItem_Click"
+                                                    VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                                            <Button Grid.Column="2" Content="Записать на флешку →"
+                                                    Style="{StaticResource SecondaryButton}"
+                                                    Visibility="{Binding FlashButtonVisibility}"
+                                                    Tag="{Binding}"
+                                                    Click="UseDownloadedIso_Click"
+                                                    VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- Active Download Progress -->
+                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="14,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                            <TextBlock x:Name="DownloadStatusText" Text="Выберите образ или утилиту выше для загрузки." FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <ProgressBar x:Name="DownloadProgressBar" Style="{StaticResource GlassProgressBar}" Minimum="0" Maximum="100" Value="0"/>
+                        </StackPanel>
+                        <Button x:Name="CancelDownloadButton" Grid.Column="1" Content="Отменить загрузку"
+                                Style="{StaticResource DangerButton}" IsEnabled="False"
+                                Click="CancelDownloadButton_Click" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>
