@@ -228,9 +228,19 @@ internal sealed class WeatherParticleEngine
             : [Color.FromArgb(200, 251, 146, 60), Color.FromArgb(195, 248, 113, 113), Color.FromArgb(195, 251, 191, 36)];
 
         double size = 9 + _rng.NextDouble() * 7;
+        double half = size * 0.5;
+        var leafGeometry = new StreamGeometry();
+        using (var ctx = leafGeometry.Open())
+        {
+            ctx.BeginFigure(new Point(0, half), isFilled: true, isClosed: true);
+            ctx.QuadraticBezierTo(new Point(half, 0), new Point(size, half), isStroked: false, isSmoothJoin: false);
+            ctx.QuadraticBezierTo(new Point(half, size), new Point(0, half), isStroked: false, isSmoothJoin: false);
+        }
+        leafGeometry.Freeze();
+
         var shape = new System.Windows.Shapes.Path
         {
-            Data = Geometry.Parse($"M 0,{size * 0.5:F1} Q {size * 0.5:F1},0 {size:F1},{size * 0.5:F1} Q {size * 0.5:F1},{size:F1} 0,{size * 0.5:F1} Z"),
+            Data = leafGeometry,
             Fill = FreezeBrush(colors[_rng.Next(colors.Length)])
         };
 
@@ -385,3 +395,4 @@ internal sealed class WeatherParticleEngine
         public double Phase { get; } = phase;
     }
 }
+

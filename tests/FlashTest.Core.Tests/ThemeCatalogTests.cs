@@ -63,4 +63,32 @@ public sealed class ThemeCatalogTests
         var fallbackNull = ThemeCatalog.FindById(null);
         Assert.Equal(ThemeCatalog.DefaultThemeId, fallbackNull.Id);
     }
+
+    [Fact]
+    public void AllPaletteHexColors_HaveValidArgbOrRgbFormat()
+    {
+        var hexRegex = new System.Text.RegularExpressions.Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$");
+        var stringProps = typeof(ThemeSurfacePalette).GetProperties()
+            .Where(p => p.PropertyType == typeof(string))
+            .ToArray();
+
+        foreach (var theme in ThemeCatalog.GetThemes())
+        {
+            foreach (var swatch in theme.PreviewHexColors)
+            {
+                Assert.Matches(hexRegex, swatch);
+            }
+
+            foreach (var palette in new[] { theme.DarkPalette, theme.LightPalette })
+            {
+                foreach (var prop in stringProps)
+                {
+                    var value = (string?)prop.GetValue(palette);
+                    Assert.NotNull(value);
+                    Assert.Matches(hexRegex, value);
+                }
+            }
+        }
+    }
 }
+
