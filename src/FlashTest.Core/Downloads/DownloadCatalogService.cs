@@ -49,14 +49,9 @@ public sealed partial class DownloadCatalogService
     [
         // Official Microsoft Direct Downloaders & Pages
         new("mct-win11", "Windows 11 — официальный загрузчик Microsoft (Media Creation Tool)",
-            "Прямое скачивание .exe Microsoft: сам скачает официальный ISO Windows 11 или запишет флешку",
+            "Прямое скачивание .exe Microsoft (200 OK): сам скачает официальный ISO Windows 11 или запишет флешку",
             DownloadCategory.WindowsIso, IsDirectDownload: true,
             "https://go.microsoft.com/fwlink/?linkid=2156295", "MediaCreationTool_Win11.exe", IsIsoImage: false),
-
-        new("mct-win10", "Windows 10 — официальный загрузчик Microsoft (Media Creation Tool)",
-            "Прямое скачивание .exe Microsoft: сам скачает официальный ISO Windows 10 или запишет флешку",
-            DownloadCategory.WindowsIso, IsDirectDownload: true,
-            "https://go.microsoft.com/fwlink/?LinkId=2265055", "MediaCreationTool_Win10.exe", IsIsoImage: false),
 
         new("win11-iso", "Windows 11 (страница ISO на сайте Microsoft)",
             "Microsoft выдаёт одноразовую ссылку на 24 ч после выбора языка/редакции на странице",
@@ -64,7 +59,7 @@ public sealed partial class DownloadCatalogService
             "https://www.microsoft.com/software-download/windows11", "Win11.iso", IsIsoImage: true),
 
         new("win10-iso", "Windows 10 (страница ISO на сайте Microsoft)",
-            "Официальная страница Microsoft для загрузки Windows 10",
+            "Microsoft убрала прямой файл MediaCreationTool_22H2.exe с CDN (404) — скачивайте ISO со страницы Microsoft или используйте Rufus / OVGorskiy",
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://www.microsoft.com/software-download/windows10", "Win10.iso", IsIsoImage: true),
 

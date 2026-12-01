@@ -140,17 +140,25 @@ public partial class MainWindow : Window
 
         if (_isDrawerCollapsed)
         {
+            Grid.SetColumn(ToggleDrawerButton, 0);
+            Grid.SetColumnSpan(ToggleDrawerButton, 3);
             ToggleDrawerButton.Width = double.NaN;
             ToggleDrawerButton.Height = 40;
             ToggleDrawerButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+            ToggleDrawerButton.HorizontalContentAlignment = HorizontalAlignment.Center;
             ToggleDrawerButton.Content = "☰";
+            TemperatureBadgeText.HorizontalAlignment = HorizontalAlignment.Center;
         }
         else
         {
-            ToggleDrawerButton.Width = 32;
-            ToggleDrawerButton.Height = 32;
+            Grid.SetColumn(ToggleDrawerButton, 2);
+            Grid.SetColumnSpan(ToggleDrawerButton, 1);
+            ToggleDrawerButton.Width = 34;
+            ToggleDrawerButton.Height = 34;
             ToggleDrawerButton.HorizontalAlignment = HorizontalAlignment.Right;
+            ToggleDrawerButton.HorizontalContentAlignment = HorizontalAlignment.Center;
             ToggleDrawerButton.Content = "◀";
+            TemperatureBadgeText.HorizontalAlignment = HorizontalAlignment.Left;
         }
 
         UpdateThemeButtonLabel();

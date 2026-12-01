@@ -544,7 +544,7 @@
                             <TextBlock Text="USB Диагностика и ISO" FontSize="11" Foreground="{DynamicResource SecondaryTextBrush}"/>
                         </StackPanel>
 
-                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Content="◀" Width="32" Height="32" Padding="0"
+                        <Button x:Name="ToggleDrawerButton" Grid.Column="2" Content="◀" Width="34" Height="34" Padding="0"
                                 Style="{StaticResource SecondaryButton}"
                                 ToolTipService.InitialShowDelay="0"
                                 ToolTip="Свернуть / развернуть боковую панель"
