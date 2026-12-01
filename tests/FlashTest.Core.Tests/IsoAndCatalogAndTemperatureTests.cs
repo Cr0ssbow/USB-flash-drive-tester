@@ -161,4 +161,14 @@ public class IsoAndCatalogAndTemperatureTests
         var eval = IsoSafetyGate.Evaluate(drive: null, lastReport: null, lastScanMode: null);
         Assert.Equal(IsoGateAction.SuggestScanFirst, eval.Action);
     }
+
+    [Fact]
+    public void Catalog_IncludesWinIsoBotAndExcludes200OkAndLegacyWin10Server()
+    {
+        var catalog = DownloadCatalogService.GetCatalog();
+
+        Assert.Contains(catalog, item => item.Id == "winiso-bot" && item.FallbackUrl == "https://t.me/WinISO_bot");
+        Assert.DoesNotContain(catalog, item => item.Id is "win10-iso" or "win-server-iso");
+        Assert.DoesNotContain(catalog, item => item.Subtitle.Contains("200 OK", StringComparison.OrdinalIgnoreCase) || item.Subtitle.Contains("200 ОК", StringComparison.OrdinalIgnoreCase));
+    }
 }

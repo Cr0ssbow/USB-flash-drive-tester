@@ -47,9 +47,9 @@ public sealed partial class DownloadCatalogService
 
     public static IReadOnlyList<DownloadCatalogItem> GetCatalog() =>
     [
-        // Official Microsoft Direct Downloaders & Pages
+        // Official Microsoft Direct Downloaders & Pages + @WinISO_bot
         new("mct-win11", "Windows 11 — официальный загрузчик Microsoft (Media Creation Tool)",
-            "Прямое скачивание .exe Microsoft (200 OK): сам скачает официальный ISO Windows 11 или запишет флешку",
+            "Прямое скачивание официального загрузчика .exe Microsoft: сам скачает ISO Windows 11 или запишет флешку",
             DownloadCategory.WindowsIso, IsDirectDownload: true,
             "https://go.microsoft.com/fwlink/?linkid=2156295", "MediaCreationTool_Win11.exe", IsIsoImage: false),
 
@@ -58,15 +58,10 @@ public sealed partial class DownloadCatalogService
             DownloadCategory.WindowsIso, IsDirectDownload: false,
             "https://www.microsoft.com/software-download/windows11", "Win11.iso", IsIsoImage: true),
 
-        new("win10-iso", "Windows 10 (страница ISO на сайте Microsoft)",
-            "Microsoft убрала прямой файл MediaCreationTool_22H2.exe с CDN (404) — скачивайте ISO со страницы Microsoft или используйте Rufus / OVGorskiy",
+        new("winiso-bot", "WinLinker (@WinISO_bot в Telegram) — прямые ISO Windows 10 и 11",
+            "Бот в Telegram, генерирующий прямые ссылки с серверов Microsoft на актуальные оригинальные ISO Windows 10/11 (x64 и x86, Home / Pro и др.)",
             DownloadCategory.WindowsIso, IsDirectDownload: false,
-            "https://www.microsoft.com/software-download/windows10", "Win10.iso", IsIsoImage: true),
-
-        new("win-server-iso", "Windows Server 2025 / 2022 (официальный ISO)",
-            "Центр ознакомительных версий Microsoft (выбор редакции на сайте)",
-            DownloadCategory.WindowsIso, IsDirectDownload: false,
-            "https://www.microsoft.com/evalcenter/", "WinServer.iso", IsIsoImage: true),
+            "https://t.me/WinISO_bot", "WinISO.iso", IsIsoImage: true),
 
         // OVGorskiy builds (fallback links + live parser from ovgorskiy.ru)
         new("ovg-home", "Сборки Windows 10/11 by OVGorskiy (главный сайт ovgorskiy.ru)",

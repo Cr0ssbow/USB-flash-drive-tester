@@ -1301,7 +1301,7 @@ public partial class MainWindow : Window
             try
             {
                 Process.Start(new ProcessStartInfo(vm.Item.FallbackUrl) { UseShellExecute = true });
-                DownloadStatusText.Text = $"Открыта страница «{vm.Item.Title}». После скачивания .ISO выберите файл во вкладке «Установка ISO».";
+                DownloadStatusText.Text = $"Открыта ссылка «{vm.Item.Title}». После загрузки ISO запишите его на проверенную флешку через Rufus или Ventoy.";
             }
             catch (Exception ex)
             {
@@ -1652,9 +1652,11 @@ public partial class MainWindow : Window
             ? (string.IsNullOrWhiteSpace(LocalFilePath) ? "Скачать" : "Скачать снова")
             : Item.IsForumMirrorLookup
                 ? "Яндекс / Mail.ru ↗"
-                : Item.Category == DownloadCategory.OvgorskiyBuilds
-                    ? "Открыть сайт ↗"
-                    : "Открыть сайт Microsoft ↗";
+                : Item.FallbackUrl.Contains("t.me/", StringComparison.OrdinalIgnoreCase)
+                    ? "Открыть Telegram ↗"
+                    : Item.Category == DownloadCategory.OvgorskiyBuilds
+                        ? "Открыть сайт ↗"
+                        : "Открыть сайт Microsoft ↗";
 
         public string? LocalFilePath
         {

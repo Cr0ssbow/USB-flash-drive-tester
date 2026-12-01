@@ -647,7 +647,7 @@
                         <Button x:Name="TabDownloadsButton" Height="40"
                                 Style="{StaticResource NavTabButton}"
                                 ToolTipService.InitialShowDelay="0"
-                                ToolTip="Скачать образы Windows 10/11/Server, сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy"
+                                ToolTip="Скачать образы Windows 10/11 (Microsoft и @WinISO_bot), сборки OVGorskiy, Ubuntu 22.04/24.04/26.04, Rufus и Ventoy"
                                 Click="TabDownloadsButton_Click" Margin="0,0,0,8">
                             <StackPanel Orientation="Horizontal">
                                 <Viewbox Width="16" Height="16" VerticalAlignment="Center">
