@@ -813,80 +813,111 @@
                 <!-- Scan Mode & Action Controls -->
                 <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
-                            <TextBlock Text="{DynamicResource S_ModeLabel}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
-                            <ComboBox x:Name="ScanModeComboBox" Width="330" Height="32" VerticalContentAlignment="Center"
-                                      SelectedIndex="0" Margin="0,0,6,0">
-                                <ComboBoxItem Content="{DynamicResource S_ModeFull}" Tag="Full"/>
-                                <ComboBoxItem Content="{DynamicResource S_ModeReadOnly}" Tag="ReadOnly"/>
-                            </ComboBox>
-                            <Border Style="{StaticResource HelpBadgeStyle}">
-                                <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border.ToolTip>
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource S_ModeHelpTitle}" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
-                                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,6">
-                                            <Run x:Name="RunModeHelp1Title" Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold" Foreground="#F87171"/>
-                                            <Run x:Name="RunModeHelp1Body" Text="записывает уникальные проверочные метки в каждый блок, затем считывает их обратно. Измеряет скорость записи и чтения, находит все битые участки (запись/чтение/данные) и ловит поддельные флешки с перезаписью по кругу. Стирает все файлы на флешке!"/>
-                                        </TextBlock>
-                                        <TextBlock TextWrapping="Wrap">
-                                            <Run x:Name="RunModeHelp2Title" Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
-                                            <Run x:Name="RunModeHelp2Body" Text="открывает диск строго на чтение — ваши файлы не трогает. Измеряет скорость чтения и находит нечитаемые блоки, но не может проверить ошибки записи и поддельный объём."/>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Border.ToolTip>
-                            </Border>
-                        </StackPanel>
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{DynamicResource S_BlockLabel}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
-                            <ComboBox x:Name="ChunkSizeComboBox" Width="95" Height="32" VerticalContentAlignment="Center"
-                                      SelectedIndex="1" Margin="0,0,6,0">
-                                <ComboBoxItem Content="{DynamicResource S_Block4}" Tag="4"/>
-                                <ComboBoxItem Content="{DynamicResource S_Block16}" Tag="16"/>
-                                <ComboBoxItem Content="{DynamicResource S_Block64}" Tag="64"/>
-                            </ComboBox>
-                            <Border Style="{StaticResource HelpBadgeStyle}">
-                                <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                <Border.ToolTip>
-                                    <StackPanel>
-                                        <TextBlock Text="{DynamicResource S_BlockHelpTitle}" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
-                                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                            <Run x:Name="RunBlock4Title" Text="• 4 МБ — " FontWeight="SemiBold"/>
-                                            <Run x:Name="RunBlock4Body" Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
-                                        </TextBlock>
-                                        <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
-                                            <Run x:Name="RunBlock16Title" Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
-                                            <Run x:Name="RunBlock16Body" Text="оптимальный баланс между скоростью и точностью."/>
-                                        </TextBlock>
-                                        <TextBlock TextWrapping="Wrap">
-                                            <Run x:Name="RunBlock64Title" Text="• 64 МБ — " FontWeight="SemiBold"/>
-                                            <Run x:Name="RunBlock64Body" Text="быстрее на крупных флешках, но границы битых зон округляются с шагом 64 МБ."/>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </Border.ToolTip>
-                            </Border>
-                        </StackPanel>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                                <TextBlock Text="{DynamicResource S_ModeLabel}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="ScanModeComboBox" Width="330" Height="32" VerticalContentAlignment="Center"
+                                          SelectedIndex="0" Margin="0,0,6,0">
+                                    <ComboBoxItem Content="{DynamicResource S_ModeFull}" Tag="Full"/>
+                                    <ComboBoxItem Content="{DynamicResource S_ModeReadOnly}" Tag="ReadOnly"/>
+                                </ComboBox>
+                                <Border Style="{StaticResource HelpBadgeStyle}">
+                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border.ToolTip>
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S_ModeHelpTitle}" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,6">
+                                                <Run x:Name="RunModeHelp1Title" Text="1. Полная проверка (Запись + Чтение): " FontWeight="SemiBold" Foreground="#F87171"/>
+                                                <Run x:Name="RunModeHelp1Body" Text="записывает уникальные проверочные метки в каждый блок, затем считывает их обратно. Измеряет скорость записи и чтения, находит все битые участки (запись/чтение/данные) и ловит поддельные флешки с перезаписью по кругу. Стирает все файлы на флешке!"/>
+                                            </TextBlock>
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run x:Name="RunModeHelp2Title" Text="2. Только чтение и скорость: " FontWeight="SemiBold" Foreground="#10B981"/>
+                                                <Run x:Name="RunModeHelp2Body" Text="открывает диск строго на чтение — ваши файлы не трогает. Измеряет скорость чтения и находит нечитаемые блоки, но не может проверить ошибки записи и поддельный объём."/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border.ToolTip>
+                                </Border>
+                            </StackPanel>
 
-                        <Button x:Name="StartScanButton" Grid.Column="5" Content="{DynamicResource S_StartScanBtn}"
-                                Style="{StaticResource PrimaryButton}"
-                                IsEnabled="False"
-                                Click="StartScanButton_Click" Margin="0,0,8,0"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource S_BlockLabel}" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="ChunkSizeComboBox" Width="95" Height="32" VerticalContentAlignment="Center"
+                                          SelectedIndex="1" Margin="0,0,6,0">
+                                    <ComboBoxItem Content="{DynamicResource S_Block4}" Tag="4"/>
+                                    <ComboBoxItem Content="{DynamicResource S_Block16}" Tag="16"/>
+                                    <ComboBoxItem Content="{DynamicResource S_Block64}" Tag="64"/>
+                                </ComboBox>
+                                <Border Style="{StaticResource HelpBadgeStyle}">
+                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border.ToolTip>
+                                        <StackPanel>
+                                            <TextBlock Text="{DynamicResource S_BlockHelpTitle}" FontWeight="Bold" Foreground="#38BDF8" Margin="0,0,0,6"/>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                                <Run x:Name="RunBlock4Title" Text="• 4 МБ — " FontWeight="SemiBold"/>
+                                                <Run x:Name="RunBlock4Body" Text="максимальная точность: точнее покажет границу, где начинаются битые гигабайты, но на больших флешках проверка идёт дольше."/>
+                                            </TextBlock>
+                                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,5">
+                                                <Run x:Name="RunBlock16Title" Text="• 16 МБ (рекомендуется) — " FontWeight="SemiBold" Foreground="#10B981"/>
+                                                <Run x:Name="RunBlock16Body" Text="оптимальный баланс между скоростью и точностью."/>
+                                            </TextBlock>
+                                            <TextBlock TextWrapping="Wrap">
+                                                <Run x:Name="RunBlock64Title" Text="• 64 МБ — " FontWeight="SemiBold"/>
+                                                <Run x:Name="RunBlock64Body" Text="быстрее на крупных флешках, но границы битых зон округляются с шагом 64 МБ."/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border.ToolTip>
+                                </Border>
+                            </StackPanel>
 
-                        <Button x:Name="StopScanButton" Grid.Column="6" Content="{DynamicResource S_StopScanBtn}"
-                                Style="{StaticResource DangerButton}"
-                                IsEnabled="False"
-                                Click="StopScanButton_Click"/>
+                            <Button x:Name="StartScanButton" Grid.Column="5" Content="{DynamicResource S_StartScanBtn}"
+                                    Style="{StaticResource PrimaryButton}"
+                                    IsEnabled="False"
+                                    Click="StartScanButton_Click" Margin="0,0,8,0"/>
+
+                            <Button x:Name="StopScanButton" Grid.Column="6" Content="{DynamicResource S_StopScanBtn}"
+                                    Style="{StaticResource DangerButton}"
+                                    IsEnabled="False"
+                                    Click="StopScanButton_Click"/>
+                        </Grid>
+
+                        <!-- Sub-row: Thorough bad-zone check + Memory check guide -->
+                        <Grid Grid.Row="1" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox x:Name="ThoroughBadBlocksCheckBox"
+                                          Content="{DynamicResource S_ThoroughBadBlocks}"
+                                          VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource HelpBadgeStyle}" Margin="8,0,0,0"
+                                        ToolTip="{DynamicResource S_ThoroughBadBlocksTip}">
+                                    <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </StackPanel>
+
+                            <Button x:Name="MemoryGuideButton" Grid.Column="1"
+                                    Content="{DynamicResource S_MemoryGuideBtn}"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="12,5" FontSize="12"
+                                    Click="MemoryGuideButton_Click"/>
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -1110,6 +1141,9 @@
                                          Foreground="{DynamicResource PrimaryTextBrush}" IsChecked="True" Margin="0,0,0,5"
                                          Checked="PartitionOptionChanged"/>
                             <RadioButton x:Name="AllHealthyRadio" Content="{DynamicResource S_RadioAll}"
+                                         Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,5"
+                                         Checked="PartitionOptionChanged"/>
+                            <RadioButton x:Name="FullMaxRadio" Content="{DynamicResource S_RadioFullMax}"
                                          Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,9"
                                          Checked="PartitionOptionChanged"/>
 
@@ -1219,7 +1253,9 @@
                             <Button x:Name="FilterUbuntuBtn" Content="Ubuntu" Style="{StaticResource NavTabButton}"
                                     Click="DownloadFilter_Click" Tag="UbuntuIso" Margin="0,0,6,0"/>
                             <Button x:Name="FilterToolsBtn" Content="Rufus / Ventoy" Style="{StaticResource NavTabButton}"
-                                    Click="DownloadFilter_Click" Tag="FlashUtility"/>
+                                    Click="DownloadFilter_Click" Tag="FlashUtility" Margin="0,0,6,0"/>
+                            <Button x:Name="FilterErrorsBtn" Content="{DynamicResource S_FilterErrors}" Style="{StaticResource NavTabButton}"
+                                    Click="DownloadFilter_Click" Tag="Errors"/>
                         </StackPanel>
 
                         <Button x:Name="RefreshOvgorskiyButton" Grid.Column="2" Content="{DynamicResource S_RefreshOvgBtn}"

@@ -46,28 +46,42 @@ public static class PartitionPlanner
 
         var candidates = new List<(long Offset, long Size)>();
 
-        foreach (var range in healthyRanges)
+        if (options.Mode == PartitionSelectionMode.FullDiskIgnoreBad)
         {
-            if (range.Health != ChunkHealth.Healthy)
+            long fullSize = usableEnd - usableStart;
+            if (fullSize >= options.MinimumPartitionSizeBytes)
             {
-                continue;
+                candidates.Add((usableStart, fullSize));
+                warnings.Add(CoreLocalization.T(
+                    "Режим максимального размера: битые участки памяти НЕ исключаются (разметка на 100% доступного объёма).",
+                    "Full-drive max format mode: bad memory areas are NOT excluded (using 100% of available drive capacity)."));
             }
-
-            long rawStart = range.StartBytes == 0
-                ? usableStart
-                : range.StartBytes + options.SafetyMarginBytes;
-
-            long rawEnd = range.EndBytes >= diskSizeBytes
-                ? usableEnd
-                : range.EndBytes - options.SafetyMarginBytes;
-
-            long alignedStart = AlignUp(Math.Max(rawStart, usableStart), alignment);
-            long alignedEnd = AlignDown(Math.Min(rawEnd, usableEnd), alignment);
-            long size = alignedEnd - alignedStart;
-
-            if (size >= options.MinimumPartitionSizeBytes)
+        }
+        else
+        {
+            foreach (var range in healthyRanges)
             {
-                candidates.Add((alignedStart, size));
+                if (range.Health != ChunkHealth.Healthy)
+                {
+                    continue;
+                }
+
+                long rawStart = range.StartBytes == 0
+                    ? usableStart
+                    : range.StartBytes + options.SafetyMarginBytes;
+
+                long rawEnd = range.EndBytes >= diskSizeBytes
+                    ? usableEnd
+                    : range.EndBytes - options.SafetyMarginBytes;
+
+                long alignedStart = AlignUp(Math.Max(rawStart, usableStart), alignment);
+                long alignedEnd = AlignDown(Math.Min(rawEnd, usableEnd), alignment);
+                long size = alignedEnd - alignedStart;
+
+                if (size >= options.MinimumPartitionSizeBytes)
+                {
+                    candidates.Add((alignedStart, size));
+                }
             }
         }
 
@@ -81,7 +95,7 @@ public static class PartitionPlanner
         }
 
         List<(long Offset, long Size)> selected;
-        if (options.Mode == PartitionSelectionMode.SingleLargestHealthy)
+        if (options.Mode is PartitionSelectionMode.SingleLargestHealthy or PartitionSelectionMode.FullDiskIgnoreBad)
         {
             var largest = candidates.OrderByDescending(c => c.Size).First();
             selected = [largest];

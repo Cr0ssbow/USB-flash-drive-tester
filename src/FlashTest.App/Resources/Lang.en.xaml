@@ -50,6 +50,9 @@
 
     <sys:String x:Key="S_StartScanBtn">Start Scan</sys:String>
     <sys:String x:Key="S_StopScanBtn">Stop</sys:String>
+    <sys:String x:Key="S_ThoroughBadBlocks">Do not skip dead zones (long exhaustive scan)</sys:String>
+    <sys:String x:Key="S_ThoroughBadBlocksTip">By default, after 2 consecutive write failures, FlashTest jumps forward across dead regions to avoid hours of I/O timeouts. Enable this only if you want every single block tested one by one to hunt for tiny healthy islands inside damaged memory.</sys:String>
+    <sys:String x:Key="S_MemoryGuideBtn">Guide: How Memory Check Works</sys:String>
     <sys:String x:Key="S_StatusWaitingDisk">Waiting for drive selection...</sys:String>
 
     <sys:String x:Key="S_KpiCapacity">Real Capacity / Reported</sys:String>
@@ -83,6 +86,7 @@
     <sys:String x:Key="S_PartitionHelp3">• GPT (up to 128 partitions) is recommended for Windows 10/11; exFAT supports files over 4 GB.</sys:String>
     <sys:String x:Key="S_RadioSingle">Single largest healthy partition</sys:String>
     <sys:String x:Key="S_RadioAll">All healthy regions (separate volumes)</sys:String>
+    <sys:String x:Key="S_RadioFullMax">Max whole drive (ignore bad sectors)</sys:String>
     <sys:String x:Key="S_TableLabel">Table:</sys:String>
     <sys:String x:Key="S_FsLabel">FS:</sys:String>
     <sys:String x:Key="S_PreviewPartitionsTitle">Planned Partitions Preview:</sys:String>
@@ -99,6 +103,7 @@
     <sys:String x:Key="S_CategoryLabel">Category:</sys:String>
     <sys:String x:Key="S_FilterAll">All</sys:String>
     <sys:String x:Key="S_FilterOvgorskiy">OVGorskiy Builds</sys:String>
+    <sys:String x:Key="S_FilterErrors">Errors</sys:String>
     <sys:String x:Key="S_RefreshOvgBtn">Refresh ovgorskiy.ru</sys:String>
     <sys:String x:Key="S_OpenDownloadsBtn">Downloads Folder</sys:String>
     <sys:String x:Key="S_DownloadStatusDefault">Choose an OS image or USB tool above to download.</sys:String>

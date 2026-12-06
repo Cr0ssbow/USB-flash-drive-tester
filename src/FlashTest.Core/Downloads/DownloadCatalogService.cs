@@ -11,7 +11,8 @@ public enum DownloadCategory
     WindowsIso,
     OvgorskiyBuilds,
     UbuntuIso,
-    FlashUtility
+    FlashUtility,
+    Errors
 }
 
 public sealed record DownloadCatalogItem(
@@ -158,7 +159,18 @@ public sealed partial class DownloadCatalogService
                 "Позволяет просто копировать несколько ISO на одну флешку (официальный GitHub)",
                 "Boot multiple ISO images directly from one USB drive (official GitHub)"),
             DownloadCategory.FlashUtility, IsDirectDownload: true,
-            "https://github.com/ventoy/Ventoy/releases/download/v1.1.18/ventoy-1.1.18-windows.zip", "ventoy-windows.zip", IsIsoImage: false)
+            "https://github.com/ventoy/Ventoy/releases/download/v1.1.18/ventoy-1.1.18-windows.zip", "ventoy-windows.zip", IsIsoImage: false),
+
+        // Errors & Troubleshooting Guides
+        new("err-mct-0xc1900500",
+            CoreLocalization.T(
+                "Ошибка 0xC1900500 - 0x20000 в Media Creation Tool (решение на remontka.pro)",
+                "Error 0xC1900500 - 0x20000 in Media Creation Tool (Guide on remontka.pro)"),
+            CoreLocalization.T(
+                "Подробная инструкция, почему Media Creation Tool выдаёт ошибку при создании загрузочной флешки или загрузке образа и как это исправить",
+                "Step-by-step guide explaining why Media Creation Tool fails with 0xC1900500 - 0x20000 and how to fix it"),
+            DownloadCategory.Errors, IsDirectDownload: false,
+            "https://remontka.pro/0xc1900500-0x20000-media-creation-tool/", "guide.html", IsIsoImage: false)
     ];
 
     public static async Task<IReadOnlyList<OvgorskiyBuildEntry>> FetchOvgorskiyBuildsAsync(CancellationToken cancellationToken = default)

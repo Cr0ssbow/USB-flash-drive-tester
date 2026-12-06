@@ -46,7 +46,8 @@ public sealed class FlashScanner
             return await RunReadOnlyScanAsync(device, chunkSpecs, chunkSize, progress, cancellationToken);
         }
 
-        return await RunFullReadWriteScanAsync(device, chunkSpecs, chunkSize, sectorSize, progress, cancellationToken);
+        return await RunFullReadWriteScanAsync(
+            device, chunkSpecs, chunkSize, sectorSize, options.SkipDeadZones, progress, cancellationToken);
     }
 
     private static async Task<ScanReport> RunReadOnlyScanAsync(
@@ -126,6 +127,7 @@ public sealed class FlashScanner
         List<(long Offset, int Length)> chunkSpecs,
         int maxChunkSize,
         int sectorSize,
+        bool skipDeadZones,
         IProgress<ScanProgress>? progress,
         CancellationToken cancellationToken)
     {
@@ -148,7 +150,9 @@ public sealed class FlashScanner
         progress?.Report(new ScanProgress(
             ScanPhase.Writing, 0, totalSteps, 0, null,
             "Проход 1/2: запись...",
-            $"Старт полной проверки: {totalChunks} блоков по {maxChunkSize / BytesPerMegabyte:F0} МБ (всего {device.SizeBytes / BytesPerGigabyte:F2} ГБ)"));
+            skipDeadZones
+                ? $"Старт полной проверки: {totalChunks} блоков по {maxChunkSize / BytesPerMegabyte:F0} МБ (всего {device.SizeBytes / BytesPerGigabyte:F2} ГБ)"
+                : $"Старт длительной тщательной проверки (без пропуска мёртвых зон): {totalChunks} блоков по {maxChunkSize / BytesPerMegabyte:F0} МБ ({device.SizeBytes / BytesPerGigabyte:F2} ГБ)"));
 
         async Task<bool> WriteAndProbeChunkAsync(int idx)
         {
@@ -272,7 +276,7 @@ public sealed class FlashScanner
             }
 
             consecutiveWriteFailures++;
-            if (consecutiveWriteFailures < ConsecutiveFailureProbeThreshold || i >= totalChunks - 1)
+            if (!skipDeadZones || consecutiveWriteFailures < ConsecutiveFailureProbeThreshold || i >= totalChunks - 1)
             {
                 i++;
                 continue;

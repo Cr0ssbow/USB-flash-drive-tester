@@ -303,6 +303,40 @@ public class FlashScannerTests
         Assert.Equal(realSize, fullReport.RealUsableBytes);
     }
 
+    [Fact]
+    public async Task ScanAsync_SkipDeadZonesFalse_WritesEveryBlockAndFindsHiddenHealthyIsland()
+    {
+        const int chunkSize = 64 * 1024;
+        const int totalChunks = 64;
+        const long totalSize = totalChunks * (long)chunkSize;
+
+        // Dead zone 10..40 except a small healthy island at 25..27 (inside what stride probing would skip!)
+        await using var device = new SimulatedBlockDevice(
+            totalSize,
+            failWriteAt: offset => offset >= 10L * chunkSize && offset < 40L * chunkSize && !(offset >= 25L * chunkSize && offset < 27L * chunkSize));
+
+        var scanner = new FlashScanner();
+        var thoroughReport = await scanner.ScanAsync(
+            device,
+            new ScanOptions(ScanMode.FullReadWriteVerify, chunkSize, SkipDeadZones: false));
+
+        Assert.Equal(totalChunks, device.WriteCallCount);
+        Assert.Contains(thoroughReport.HealthyRanges, r => r.StartBytes == 25L * chunkSize && r.EndBytes == 27L * chunkSize);
+    }
+
+    [Fact]
+    public void ScanEtaCalculator_EstimatesAndFormatsRemainingTimeCleanly()
+    {
+        Assert.Null(ScanEtaCalculator.EstimateRemaining(TimeSpan.FromSeconds(10), completedSteps: 0, totalSteps: 100));
+        Assert.Null(ScanEtaCalculator.EstimateRemaining(TimeSpan.FromSeconds(10), completedSteps: 100, totalSteps: 100));
+
+        var eta = ScanEtaCalculator.EstimateRemaining(TimeSpan.FromSeconds(30), completedSteps: 25, totalSteps: 100);
+        Assert.NotNull(eta);
+        Assert.Equal(90, Math.Round(eta.Value.TotalSeconds));
+        Assert.Equal("~01:30", ScanEtaCalculator.FormatEta(eta.Value));
+        Assert.Equal("~1:02:05", ScanEtaCalculator.FormatEta(new TimeSpan(1, 2, 5)));
+    }
+
     private sealed class SynchronousProgress<T>(Action<T> handler) : IProgress<T>
     {
         public void Report(T value) => handler(value);

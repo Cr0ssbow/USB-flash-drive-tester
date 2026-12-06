@@ -142,5 +142,23 @@ public class PartitionPlannerTests
         Assert.Empty(plan.Partitions);
         Assert.NotEmpty(plan.Warnings);
     }
+
+    [Fact]
+    public void BuildPlan_FullDiskIgnoreBad_CreatesFullCapacityPartitionEvenWithoutHealthyRanges()
+    {
+        var plan = PartitionPlanner.BuildPlan(
+            16 * GiB,
+            512,
+            [],
+            new PartitionPlanOptions(
+                PartitionSelectionMode.FullDiskIgnoreBad,
+                PartitionTableStyle.Gpt,
+                FileSystemKind.ExFat));
+
+        var part = Assert.Single(plan.Partitions);
+        Assert.Equal(1 * MiB, part.OffsetBytes);
+        Assert.Equal(16 * GiB - 2 * MiB, part.SizeBytes);
+        Assert.NotEmpty(plan.Warnings);
+    }
 }
 

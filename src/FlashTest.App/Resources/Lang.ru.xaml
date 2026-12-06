@@ -50,6 +50,9 @@
 
     <sys:String x:Key="S_StartScanBtn">Начать диагностику</sys:String>
     <sys:String x:Key="S_StopScanBtn">Остановить</sys:String>
+    <sys:String x:Key="S_ThoroughBadBlocks">Не пропускать мёртвые зоны (длительная проверка)</sys:String>
+    <sys:String x:Key="S_ThoroughBadBlocksTip">По умолчанию после 2 ошибок подряд программа перепрыгивает мёртвую область, чтобы не ждать часами. Включите эту галочку, если хотите проверить каждый блок подряд — имеет смысл, только если ищете мелкие «островки» живой памяти внутри повреждённой зоны.</sys:String>
+    <sys:String x:Key="S_MemoryGuideBtn">Памятка: как работает проверка</sys:String>
     <sys:String x:Key="S_StatusWaitingDisk">Ожидание выбора диска...</sys:String>
 
     <sys:String x:Key="S_KpiCapacity">Реальная память / Заявлено</sys:String>
@@ -83,6 +86,7 @@
     <sys:String x:Key="S_PartitionHelp3">• GPT (до 128 разделов) рекомендуется для Windows 10/11; exFAT подходит для файлов больше 4 ГБ.</sys:String>
     <sys:String x:Key="S_RadioSingle">Один самый большой живой раздел</sys:String>
     <sys:String x:Key="S_RadioAll">Все живые разделы (отдельными томами)</sys:String>
+    <sys:String x:Key="S_RadioFullMax">Максимум на весь диск (игнорировать битые)</sys:String>
     <sys:String x:Key="S_TableLabel">Таблица:</sys:String>
     <sys:String x:Key="S_FsLabel">ФС:</sys:String>
     <sys:String x:Key="S_PreviewPartitionsTitle">Предпросмотр создаваемых разделов:</sys:String>
@@ -99,6 +103,7 @@
     <sys:String x:Key="S_CategoryLabel">Категория:</sys:String>
     <sys:String x:Key="S_FilterAll">Все</sys:String>
     <sys:String x:Key="S_FilterOvgorskiy">Сборки OVGorskiy</sys:String>
+    <sys:String x:Key="S_FilterErrors">Ошибки</sys:String>
     <sys:String x:Key="S_RefreshOvgBtn">🔄 Обновить ovgorskiy.ru</sys:String>
     <sys:String x:Key="S_OpenDownloadsBtn">Папка загрузок</sys:String>
     <sys:String x:Key="S_DownloadStatusDefault">Выберите образ или утилиту выше для загрузки.</sys:String>

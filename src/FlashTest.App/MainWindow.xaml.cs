@@ -75,6 +75,8 @@ public partial class MainWindow : Window
     private PartitionPlan? _currentPlan;
     private bool _isBusy;
     private bool _isDownloading;
+    private int _lastCompletedSteps;
+    private int _lastTotalSteps;
     private bool _isLightTheme;
     private bool _isDrawerCollapsed;
     private bool _ovgorskiyLoaded;
@@ -325,6 +327,7 @@ public partial class MainWindow : Window
         {
             RefreshDrives(preserveSelection: true);
             UpdateDownloadSafetyBanner();
+            RebuildPartitionPlanPreview();
             RedrawSpeedChart();
             if (!_isBusy && _lastReport is null)
             {
@@ -766,6 +769,7 @@ public partial class MainWindow : Window
 
         UpdateSelectedDriveTemperature();
         UpdateDownloadSafetyBanner();
+        RebuildPartitionPlanPreview();
         UpdateControlStates();
     }
 
@@ -797,6 +801,7 @@ public partial class MainWindow : Window
 
         UpdateSelectedDriveTemperature();
         UpdateDownloadSafetyBanner();
+        RebuildPartitionPlanPreview();
         UpdateControlStates();
     }
 
@@ -902,6 +907,8 @@ public partial class MainWindow : Window
 
         _scanStopwatch.Restart();
         _blockStopwatch.Restart();
+        _lastCompletedSteps = 0;
+        _lastTotalSteps = 0;
         _liveTimer.Start();
 
         ScanProgressBar.Value = 0;
@@ -914,6 +921,8 @@ public partial class MainWindow : Window
 
         var progress = new Progress<ScanProgress>(p =>
         {
+            _lastCompletedSteps = p.CompletedSteps;
+            _lastTotalSteps = p.TotalSteps;
             double pct = p.TotalSteps > 0 ? (p.CompletedSteps * 100.0 / p.TotalSteps) : 0;
             ScanProgressBar.Value = pct;
             StatusTextBlock.Text = $"{p.StatusMessage} ({pct:F1}%)";
@@ -943,10 +952,11 @@ public partial class MainWindow : Window
         try
         {
             bool writeAccess = mode == ScanMode.FullReadWriteVerify;
+            bool skipDeadZones = ThoroughBadBlocksCheckBox.IsChecked != true;
             var report = await Task.Run(async () =>
             {
                 await using var rawDevice = Win32BlockDevice.Open(drive, writeAccess);
-                return await _scanner.ScanAsync(rawDevice, new ScanOptions(mode, chunkSizeBytes), progress, _scanCts.Token);
+                return await _scanner.ScanAsync(rawDevice, new ScanOptions(mode, chunkSizeBytes, skipDeadZones), progress, _scanCts.Token);
             });
 
             _lastReport = report;
@@ -1073,12 +1083,93 @@ public partial class MainWindow : Window
         }
 
         string totalElapsed = _scanStopwatch.Elapsed.ToString(@"mm\:ss");
+        var eta = _isBusy
+            ? ScanEtaCalculator.EstimateRemaining(_scanStopwatch.Elapsed, _lastCompletedSteps, _lastTotalSteps)
+            : null;
+        string etaText = eta is TimeSpan r
+            ? T($" | Осталось: {ScanEtaCalculator.FormatEta(r)}", $" | ETA: {ScanEtaCalculator.FormatEta(r)}")
+            : "";
         string blockElapsed = _isBusy
-            ? T($" | Текущий блок: {_blockStopwatch.Elapsed.TotalSeconds:F1} с", $" | Current block: {_blockStopwatch.Elapsed.TotalSeconds:F1} s")
+            ? T($" | Блок: {_blockStopwatch.Elapsed.TotalSeconds:F1} с", $" | Block: {_blockStopwatch.Elapsed.TotalSeconds:F1} s")
             : "";
         LiveStatsTextBlock.Text = T(
-            $"Записано: {written} | Живых: {healthy} | Битых: {bad} | Время: {totalElapsed}{blockElapsed}",
-            $"Written: {written} | Healthy: {healthy} | Bad: {bad} | Time: {totalElapsed}{blockElapsed}");
+            $"Записано: {written} | Живых: {healthy} | Битых: {bad} | Время: {totalElapsed}{etaText}{blockElapsed}",
+            $"Written: {written} | Healthy: {healthy} | Bad: {bad} | Time: {totalElapsed}{etaText}{blockElapsed}");
+    }
+
+    private void MemoryGuideButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Window
+        {
+            Title = T("Памятка: принцип проверки памяти", "Guide: How Flash Memory Testing Works"),
+            Owner = this,
+            Width = 620,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Background = (Brush)FindResource("WindowBgBrush"),
+            Foreground = (Brush)FindResource("PrimaryTextBrush")
+        };
+
+        var root = new StackPanel { Margin = new Thickness(20) };
+        void AddSection(string heading, string body)
+        {
+            root.Children.Add(new TextBlock
+            {
+                Text = heading,
+                FontWeight = FontWeights.Bold,
+                FontSize = 13.5,
+                Foreground = WrittenBrush,
+                Margin = new Thickness(0, 6, 0, 3)
+            });
+            root.Children.Add(new TextBlock
+            {
+                Text = body,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12.5,
+                Foreground = (Brush)FindResource("PrimaryTextBrush"),
+                Margin = new Thickness(0, 0, 0, 8)
+            });
+        }
+
+        AddSection(
+            T("1. Как работает полная проверка (Запись + Чтение)", "1. How Full Check (Write + Read) works"),
+            T("Вся флешка делится на блоки (4 / 16 / 64 МБ). На проходе 1 программа пишет в каждый сектор уникальный заголовок FLASHTST с адресом позиции и случайным кодом запуска, а на проходе 2 считывает блоки обратно в обход кэша Windows и сверяет каждый байт.",
+              "The drive is divided into blocks (4 / 16 / 64 MB). On Pass 1, each sector receives a unique FLASHTST header containing its exact offset and session seed. On Pass 2, every block is read back bypassing Windows cache and verified byte-for-byte."));
+
+        AddSection(
+            T("2. Как обнаруживаются поддельные флешки", "2. How counterfeit / wrap-around drives are caught"),
+            T("Если контроллер флешки перепрошит (например, 8 ГБ выдают за 128 ГБ), запись в дальние сектора перезатирает начало диска. При периодической проверке блока #0 и сверке адресов на 2-м проходе FlashTest сразу видит чужой адрес и отмечает реальный предел памяти.",
+              "When a controller fakes capacity (e.g., 8 GB sold as 128 GB), writes past the real flash wrap around and overwrite earlier sectors. FlashTest probes block #0 during Pass 1 and verifies sector offsets during Pass 2 to catch the exact fake boundary."));
+
+        AddSection(
+            T("3. Откуда берутся битые области", "3. What the bad sector types mean"),
+            T("• Битый (ошибка записи/чтения) — чип памяти не ответил или вернул ошибку ввода-вывода.\n• Битый (ошибка данных) — запись якобы прошла, но считались искажённые или нулевые данные.\n• Только чтение — сохраняет ваши файлы, но не проверяет запись и поддельный объём.",
+              "• Bad (write/read error) — hardware I/O error or timeout from the NAND chip.\n• Bad (data mismatch) — write seemed to succeed, but read-back returned corrupted or zeroed bytes.\n• Read-Only — safe for existing files, but cannot verify writes or catch fake capacity."));
+
+        AddSection(
+            T("4. Длительная проверка без пропуска (имеет ли смысл?)", "4. Exhaustive scan without skipping (is it worth it?)"),
+            T("Обычно после 2 ошибок записи подряд программа перепрыгивает мёртвую зону, чтобы не ждать часами тайм-аутов Windows (6 с на блок). Отключать пропуск имеет смысл только если вы хотите найти небольшие островки живой памяти внутри проблемной области. Если умер целый чип — длительная проверка лишь потратит часы.",
+              "Normally FlashTest skips ahead after 2 consecutive write errors to avoid waiting hours on Windows I/O timeouts. Exhaustive mode only makes sense when hunting for small healthy islands inside a noisy zone; if an entire NAND die is dead, scanning every bad block wastes hours."));
+
+        AddSection(
+            T("5. Форматирование на максимум (игнорируя битые)", "5. Formatting full drive (ignoring bad blocks)"),
+            T("В пункте 4 можно выбрать «Максимум на весь диск», чтобы отформатировать флешку целиком в 100% объёма даже без предварительного сканирования (для живых дисков или одноразовых задач — файлы на битых областях не защищены).",
+              "In Section 4 you can choose \"Max whole drive (ignore bad sectors)\" to format 100% of the drive immediately even without scanning first (useful for known-good drives; bad sectors will not be bypassed)."));
+
+        var closeBtn = new Button
+        {
+            Content = T("Понятно", "Close"),
+            Style = (Style)FindResource("PrimaryButton"),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MinWidth = 100,
+            Margin = new Thickness(0, 8, 0, 0)
+        };
+        closeBtn.Click += (_, _) => dlg.Close();
+        root.Children.Add(closeBtn);
+
+        dlg.Content = root;
+        dlg.ShowDialog();
     }
 
     private void UpdateLiveMetrics()
@@ -1240,19 +1331,23 @@ public partial class MainWindow : Window
 
     private void RebuildPartitionPlanPreview()
     {
-        if (PlannedPartitionsGrid is null || PartitionWarningText is null) return;
+        if (PlannedPartitionsGrid is null || PartitionWarningText is null || FullMaxRadio is null) return;
 
-        if (_lastReport is null || SelectedDrive is null)
+        bool isForceFullMax = FullMaxRadio.IsChecked == true;
+        if (SelectedDrive is null || (!isForceFullMax && _lastReport is null))
         {
             PlannedPartitionsGrid.ItemsSource = null;
             _currentPlan = null;
+            PartitionWarningText.Text = string.Empty;
             UpdateControlStates();
             return;
         }
 
-        var mode = AllHealthyRadio.IsChecked == true
-            ? PartitionSelectionMode.AllHealthyRegions
-            : PartitionSelectionMode.SingleLargestHealthy;
+        var mode = isForceFullMax
+            ? PartitionSelectionMode.FullDiskIgnoreBad
+            : AllHealthyRadio.IsChecked == true
+                ? PartitionSelectionMode.AllHealthyRegions
+                : PartitionSelectionMode.SingleLargestHealthy;
 
         var tableStyle = GetSelectedTableStyle();
         var fs = GetSelectedFileSystem();
@@ -1260,7 +1355,7 @@ public partial class MainWindow : Window
         _currentPlan = PartitionPlanner.BuildPlan(
             SelectedDrive.SizeBytes,
             SelectedDrive.SectorSize,
-            _lastReport.HealthyRanges,
+            _lastReport?.HealthyRanges ?? [],
             new PartitionPlanOptions(mode, tableStyle, fs));
 
         PlannedPartitionsGrid.ItemsSource = _currentPlan.Partitions.Select(p => new PlannedPartitionRow(
@@ -1372,6 +1467,9 @@ public partial class MainWindow : Window
 
     private bool ConfirmBeforeIsoOrMctDownload(DownloadCatalogItem item)
     {
+        if (item.Category == DownloadCategory.Errors)
+            return true;
+
         var eval = IsoSafetyGate.Evaluate(SelectedDrive, _lastReport, _lastScanMode);
 
         if (eval.Action == IsoGateAction.SuggestScanFirst)
@@ -1437,6 +1535,7 @@ public partial class MainWindow : Window
         HighlightActiveButton(FilterOvgorskiyBtn, filter == "OvgorskiyBuilds");
         HighlightActiveButton(FilterUbuntuBtn, filter == "UbuntuIso");
         HighlightActiveButton(FilterToolsBtn, filter == "FlashUtility");
+        HighlightActiveButton(FilterErrorsBtn, filter == "Errors");
 
         _visibleDownloads.Clear();
         foreach (var vm in _allDownloads)
@@ -1529,9 +1628,10 @@ public partial class MainWindow : Window
             try
             {
                 Process.Start(new ProcessStartInfo(vm.Item.FallbackUrl) { UseShellExecute = true });
-                DownloadStatusText.Text = T(
-                    $"Открыта ссылка «{vm.Item.Title}». После загрузки ISO запишите его на проверенную флешку через Rufus или Ventoy.",
-                    $"Opened \"{vm.Item.Title}\". After downloading the ISO, write it to a verified USB drive using Rufus or Ventoy.");
+                DownloadStatusText.Text = vm.Item.Category == DownloadCategory.Errors
+                    ? T($"Открыта статья в браузере: «{vm.Item.Title}».", $"Opened guide in browser: \"{vm.Item.Title}\".")
+                    : T($"Открыта ссылка «{vm.Item.Title}». После загрузки ISO запишите его на проверенную флешку через Rufus или Ventoy.",
+                        $"Opened \"{vm.Item.Title}\". After downloading the ISO, write it to a verified USB drive using Rufus or Ventoy.");
             }
             catch (Exception ex)
             {
@@ -1803,6 +1903,7 @@ public partial class MainWindow : Window
         RefreshDrivesButton.IsEnabled = !_isBusy;
         ScanModeComboBox.IsEnabled = !_isBusy;
         ChunkSizeComboBox.IsEnabled = !_isBusy;
+        ThoroughBadBlocksCheckBox.IsEnabled = !_isBusy;
         StartScanButton.IsEnabled = !_isBusy && hasDrive;
         StopScanButton.IsEnabled = _isBusy && _scanCts is { IsCancellationRequested: false };
 
@@ -1890,11 +1991,13 @@ public partial class MainWindow : Window
             ? (string.IsNullOrWhiteSpace(LocalFilePath) ? T("Скачать", "Download") : T("Скачать снова", "Download again"))
             : Item.IsForumMirrorLookup
                 ? T("Яндекс / Mail.ru ↗", "Yandex / Mail.ru ↗")
-                : Item.FallbackUrl.Contains("t.me/", StringComparison.OrdinalIgnoreCase)
-                    ? T("Открыть Telegram ↗", "Open Telegram ↗")
-                    : Item.Category == DownloadCategory.OvgorskiyBuilds
-                        ? T("Открыть сайт ↗", "Open website ↗")
-                        : T("Открыть сайт Microsoft ↗", "Open Microsoft site ↗");
+                : Item.Category == DownloadCategory.Errors
+                    ? T("Открыть статью ↗", "Open guide ↗")
+                    : Item.FallbackUrl.Contains("t.me/", StringComparison.OrdinalIgnoreCase)
+                        ? T("Открыть Telegram ↗", "Open Telegram ↗")
+                        : Item.Category == DownloadCategory.OvgorskiyBuilds
+                            ? T("Открыть сайт ↗", "Open website ↗")
+                            : T("Открыть сайт Microsoft ↗", "Open Microsoft site ↗");
 
         public string? LocalFilePath
         {

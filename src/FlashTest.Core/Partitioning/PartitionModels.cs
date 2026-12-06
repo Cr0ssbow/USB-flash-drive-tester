@@ -3,7 +3,8 @@ namespace FlashTest.Core.Partitioning;
 public enum PartitionSelectionMode
 {
     SingleLargestHealthy,
-    AllHealthyRegions
+    AllHealthyRegions,
+    FullDiskIgnoreBad
 }
 
 public enum PartitionTableStyle

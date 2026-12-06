@@ -28,7 +28,8 @@ public enum ChunkHealth
 
 public sealed record ScanOptions(
     ScanMode Mode = ScanMode.FullReadWriteVerify,
-    int ChunkSizeBytes = 16 * 1024 * 1024);
+    int ChunkSizeBytes = 16 * 1024 * 1024,
+    bool SkipDeadZones = true);
 
 public sealed record ChunkResult(
     int Index,
