@@ -13,6 +13,12 @@ internal static class Win32Native
     public const uint FILE_FLAG_NO_BUFFERING = 0x20000000;
     public const uint FILE_FLAG_OVERLAPPED = 0x40000000;
     public const uint FILE_FLAG_WRITE_THROUGH = 0x80000000;
+    public const int ERROR_INVALID_FUNCTION = 1;
+    public const int ERROR_FILE_NOT_FOUND = 2;
+    public const int ERROR_PATH_NOT_FOUND = 3;
+    public const int ERROR_ACCESS_DENIED = 5;
+    public const int ERROR_SHARING_VIOLATION = 32;
+    public const int ERROR_NOT_SUPPORTED = 50;
     public const int ERROR_IO_PENDING = 997;
 
     public const uint FSCTL_LOCK_VOLUME = 0x00090018;

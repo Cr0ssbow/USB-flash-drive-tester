@@ -740,7 +740,12 @@ public partial class MainWindow : Window
     private void RefreshDrives(bool preserveSelection)
     {
         int? previousDiskNumber = preserveSelection ? SelectedDrive?.DiskNumber : null;
-        var drives = _enumerator.GetUsbFlashDrives();
+        bool includeFixed = ShowFixedUsbCheckBox?.IsChecked == true;
+        var allDrives = _enumerator.GetAllPhysicalDrives();
+        var drives = WindowsDriveEnumerator.FilterUsbTargets(allDrives, includeFixed);
+        int hiddenFixedCount = includeFixed
+            ? 0
+            : WindowsDriveEnumerator.FilterUsbTargets(allDrives, includeFixedUsbDrives: true).Count - drives.Count;
 
         DriveComboBox.ItemsSource = drives;
 
@@ -756,15 +761,25 @@ public partial class MainWindow : Window
 
         if (drives.Count == 0)
         {
-            DriveNoticeText.Text = T(
-                "USB-накопители не найдены. Подключите флешку и нажмите «Обновить список».",
-                "No USB drives found. Plug in a flash drive and click \"Refresh list\".");
+            DriveNoticeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
+            DriveNoticeText.Text = hiddenFixedCount > 0
+                ? T(
+                    $"Съёмные флешки не найдены (скрыто несъёмных USB HDD/SSD: {hiddenFixedCount}).",
+                    $"No removable USB flash drives found (fixed USB HDD/SSD hidden: {hiddenFixedCount}).")
+                : T(
+                    "USB-накопители не найдены. Подключите флешку и нажмите «Обновить список».",
+                    "No USB drives found. Plug in a flash drive and click \"Refresh list\".");
         }
         else if (SelectedDrive is null)
         {
-            DriveNoticeText.Text = T(
-                $"Найдено USB-дисков: {drives.Count}. Выберите диск вручную (системные скрыты).",
-                $"USB drives found: {drives.Count}. Select a drive manually (system disks hidden).");
+            DriveNoticeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
+            DriveNoticeText.Text = hiddenFixedCount > 0
+                ? T(
+                    $"Съёмных USB: {drives.Count} (скрыто USB HDD/SSD: {hiddenFixedCount}). Выберите диск вручную.",
+                    $"Removable USB drives: {drives.Count} (fixed USB HDD/SSD hidden: {hiddenFixedCount}). Select a drive manually.")
+                : T(
+                    $"Найдено USB-дисков: {drives.Count}. Выберите диск вручную (системные скрыты).",
+                    $"USB drives found: {drives.Count}. Select a drive manually (system disks hidden).");
         }
 
         UpdateSelectedDriveTemperature();
@@ -778,13 +793,30 @@ public partial class MainWindow : Window
         RefreshDrives(preserveSelection: true);
     }
 
+    private void ShowFixedUsbCheckBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+        RefreshDrives(preserveSelection: true);
+    }
+
     private void DriveComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (SelectedDrive is { } drive)
         {
-            DriveNoticeText.Text = T(
-                $"Диск {drive.DiskNumber}, сектор {drive.SectorSize} Б, буквы: {drive.LettersDisplay}",
-                $"Disk {drive.DiskNumber}, sector {drive.SectorSize} B, letters: {drive.LettersDisplay}");
+            if (drive.IsFixedUsbDrive)
+            {
+                DriveNoticeText.Foreground = FakeWrapBrush;
+                DriveNoticeText.Text = T(
+                    $"ВНИМАНИЕ: несъёмный USB HDD/SSD! Диск {drive.DiskNumber}, сектор {drive.SectorSize} Б, буквы: {drive.LettersDisplay}",
+                    $"WARNING: fixed USB HDD/SSD! Disk {drive.DiskNumber}, sector {drive.SectorSize} B, letters: {drive.LettersDisplay}");
+            }
+            else
+            {
+                DriveNoticeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
+                DriveNoticeText.Text = T(
+                    $"Диск {drive.DiskNumber}, сектор {drive.SectorSize} Б, буквы: {drive.LettersDisplay}",
+                    $"Disk {drive.DiskNumber}, sector {drive.SectorSize} B, letters: {drive.LettersDisplay}");
+            }
             if (_lastScannedDiskNumber != drive.DiskNumber)
             {
                 _lastReport = null;
@@ -794,6 +826,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            DriveNoticeText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
             _lastReport = null;
             _lastScanMode = null;
             AdviceBanner.Visibility = Visibility.Collapsed;
@@ -864,14 +897,22 @@ public partial class MainWindow : Window
 
         if (mode == ScanMode.FullReadWriteVerify)
         {
+            string fixedDriveCaution = drive.IsFixedUsbDrive
+                ? T(
+                    "ОСТОРОЖНО: выбран несъёмный внешний USB-диск (HDD/SSD), а не обычная флешка!\n\n",
+                    "CAUTION: You selected a fixed external USB drive (HDD/SSD), not a removable flash drive!\n\n")
+                : string.Empty;
+
             var confirm = MessageBox.Show(
                 T(
-                    $"ВНИМАНИЕ!\n\nВыбран накопитель:\n{drive.DisplayName}\n\n" +
-                    "Полная проверка перезапишет ВСЕ сектора на этой флешке для определения реального объёма и битых областей.\n" +
-                    "Все текущие файлы на флешке будут БЕЗВОЗВРАТНО УДАЛЕНЫ.\n\nПродолжить?",
-                    $"WARNING!\n\nSelected drive:\n{drive.DisplayName}\n\n" +
-                    "Full Check will overwrite ALL sectors on this USB drive to detect true capacity and bad areas.\n" +
-                    "All current files on this USB drive will be PERMANENTLY ERASED.\n\nContinue?"),
+                    $"ВНИМАНИЕ!\n\n{fixedDriveCaution}Выбран накопитель:\n{drive.DisplayName}\n\n" +
+                    "• Полная проверка перезапишет ВСЕ сектора и БЕЗВОЗВРАТНО УДАЛИТ все текущие файлы.\n" +
+                    "• НЕ ВЫДЁРГИВАЙТЕ флешку из USB-порта до окончания или нажатия «Остановить» — это может повредить контроллер и прошивку накопителя.\n" +
+                    "• Перед началом закройте окна Проводника и файлы, открытые с этой флешки.\n\nПродолжить?",
+                    $"WARNING!\n\n{fixedDriveCaution}Selected drive:\n{drive.DisplayName}\n\n" +
+                    "• Full Check will overwrite ALL sectors and PERMANENTLY ERASE all current files.\n" +
+                    "• Do NOT unplug the USB drive until the scan completes or you click Stop — disconnecting mid-write can damage the controller or firmware.\n" +
+                    "• Close File Explorer windows and any open files on this drive beforehand.\n\nContinue?"),
                 T("Подтверждение полной проверки", "Confirm Full Check"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
@@ -912,12 +953,21 @@ public partial class MainWindow : Window
         _liveTimer.Start();
 
         ScanProgressBar.Value = 0;
+        DoNotUnplugNoticeText.Visibility = mode == ScanMode.FullReadWriteVerify
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         StatusTextBlock.Text = T("Открытие накопителя...", "Opening USB drive...");
         LiveStatsTextBlock.Text = T("Время: 00:00", "Time: 00:00");
         VerdictText.Text = T("Идёт проверка...", "Scanning...");
         VerdictText.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
         AppendLog(T($"Выбран диск: {drive.DisplayName} (блок {chunkSizeBytes / (1024 * 1024)} МБ)",
                     $"Selected drive: {drive.DisplayName} (block {chunkSizeBytes / (1024 * 1024)} MB)"));
+        if (mode == ScanMode.FullReadWriteVerify)
+        {
+            AppendLog(T(
+                "ВНИМАНИЕ: не выдёргивайте флешку из USB-порта до завершения проверки или нажатия «Остановить» — во избежание сбоя контроллера.",
+                "WARNING: Do NOT unplug the USB drive until the check finishes or you click Stop to avoid controller/firmware issues."));
+        }
 
         var progress = new Progress<ScanProgress>(p =>
         {
@@ -973,6 +1023,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            DoNotUnplugNoticeText.Visibility = Visibility.Collapsed;
             _liveTimer.Stop();
             _scanStopwatch.Stop();
             _blockStopwatch.Stop();
@@ -1393,13 +1444,19 @@ public partial class MainWindow : Window
             T($"  • {p.Label}: {p.OffsetGB:F2} – {p.EndGB:F2} ГБ ({p.SizeGB:F2} ГБ, {p.FileSystem})",
               $"  • {p.Label}: {p.OffsetGB:F2} – {p.EndGB:F2} GB ({p.SizeGB:F2} GB, {p.FileSystem})")));
 
+        string fixedDriveCaution = drive.IsFixedUsbDrive
+            ? T(
+                "ОСТОРОЖНО: выбран несъёмный внешний USB-диск (HDD/SSD), а не обычная флешка!\n\n",
+                "CAUTION: You selected a fixed external USB drive (HDD/SSD), not a removable flash drive!\n\n")
+            : string.Empty;
+
         var confirm = MessageBox.Show(
             T(
-                $"Переразметить и отформатировать:\n{drive.DisplayName}\n\n" +
+                $"{fixedDriveCaution}Переразметить и отформатировать:\n{drive.DisplayName}\n\n" +
                 $"Таблица разделов: {plan.TableStyle}\n" +
                 $"Будут созданы разделы:\n{summary}\n\n" +
                 "Все существующие данные на флешке будут уничтожены. Продолжить?",
-                $"Repartition and format:\n{drive.DisplayName}\n\n" +
+                $"{fixedDriveCaution}Repartition and format:\n{drive.DisplayName}\n\n" +
                 $"Partition table: {plan.TableStyle}\n" +
                 $"Partitions to create:\n{summary}\n\n" +
                 "All existing data on this USB drive will be destroyed. Continue?"),
@@ -1901,6 +1958,7 @@ public partial class MainWindow : Window
 
         DriveComboBox.IsEnabled = !_isBusy;
         RefreshDrivesButton.IsEnabled = !_isBusy;
+        if (ShowFixedUsbCheckBox is not null) ShowFixedUsbCheckBox.IsEnabled = !_isBusy;
         ScanModeComboBox.IsEnabled = !_isBusy;
         ChunkSizeComboBox.IsEnabled = !_isBusy;
         ThoroughBadBlocksCheckBox.IsEnabled = !_isBusy;

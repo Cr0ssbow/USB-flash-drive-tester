@@ -11,10 +11,18 @@ namespace FlashTest.Core.Windows;
 [SupportedOSPlatform("windows")]
 public sealed class WindowsDriveEnumerator
 {
-    public IReadOnlyList<PhysicalDriveInfo> GetUsbFlashDrives()
+    public IReadOnlyList<PhysicalDriveInfo> GetUsbFlashDrives(bool includeFixedUsbDrives = false)
     {
-        return GetAllPhysicalDrives()
-            .Where(d => d.IsSafeFlashTarget)
+        return FilterUsbTargets(GetAllPhysicalDrives(), includeFixedUsbDrives);
+    }
+
+    public static IReadOnlyList<PhysicalDriveInfo> FilterUsbTargets(
+        IEnumerable<PhysicalDriveInfo> drives,
+        bool includeFixedUsbDrives = false)
+    {
+        ArgumentNullException.ThrowIfNull(drives);
+        return drives
+            .Where(d => includeFixedUsbDrives ? d.IsSafeFlashTarget : d.IsRemovableUsbFlash)
             .ToList();
     }
 

@@ -760,6 +760,10 @@
                 <!-- Row 0: Shared Manual USB Drive Selection Bar -->
                 <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="14,10" Margin="0,0,0,10">
                     <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
@@ -767,7 +771,7 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                             <TextBlock Text="{DynamicResource S_DriveLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0"/>
                             <Border Style="{StaticResource HelpBadgeStyle}">
                                 <TextBlock Text="?" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -781,19 +785,27 @@
                             </Border>
                         </StackPanel>
 
-                        <ComboBox x:Name="DriveComboBox" Grid.Column="1" Height="34"
+                        <ComboBox x:Name="DriveComboBox" Grid.Row="0" Grid.Column="1" Height="34"
                                   VerticalContentAlignment="Center"
                                   DisplayMemberPath="DisplayName"
                                   SelectionChanged="DriveComboBox_SelectionChanged"
                                   Margin="0,0,10,0"/>
 
-                        <Button x:Name="RefreshDrivesButton" Grid.Column="2" Content="{DynamicResource S_RefreshListBtn}"
+                        <Button x:Name="RefreshDrivesButton" Grid.Row="0" Grid.Column="2" Content="{DynamicResource S_RefreshListBtn}"
                                 Style="{StaticResource SecondaryButton}"
                                 Click="RefreshDrivesButton_Click" Margin="0,0,12,0"/>
 
-                        <TextBlock x:Name="DriveNoticeText" Grid.Column="3"
+                        <TextBlock x:Name="DriveNoticeText" Grid.Row="0" Grid.Column="3"
                                    Text="{DynamicResource S_DriveNoticeDefault}"
                                    VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+
+                        <CheckBox x:Name="ShowFixedUsbCheckBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                                  Content="{DynamicResource S_ShowFixedUsb}"
+                                  ToolTip="{DynamicResource S_ShowFixedUsbTip}"
+                                  IsChecked="False"
+                                  Checked="ShowFixedUsbCheckBox_Changed"
+                                  Unchecked="ShowFixedUsbCheckBox_Changed"
+                                  Margin="0,6,0,0" FontSize="12"/>
                     </Grid>
                 </Border>
 
@@ -939,6 +951,10 @@
                             </Grid>
                             <ProgressBar x:Name="ScanProgressBar" Style="{StaticResource GlassProgressBar}"
                                          Minimum="0" Maximum="100" Value="0"/>
+                            <TextBlock x:Name="DoNotUnplugNoticeText"
+                                       Text="{DynamicResource S_DoNotUnplugWarning}"
+                                       Foreground="#F59E0B" FontWeight="SemiBold" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                         </StackPanel>
                         <Border Grid.Column="1" Background="{DynamicResource SpeedBadgeBgBrush}" BorderBrush="{DynamicResource PopupBorderBrush}" BorderThickness="1"
                                 CornerRadius="10" Padding="12,6" VerticalAlignment="Center">

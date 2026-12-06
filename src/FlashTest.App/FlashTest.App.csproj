@@ -13,6 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>FlashTest</AssemblyName>
+    <Version>1.3.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

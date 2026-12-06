@@ -50,12 +50,28 @@ jobs:
           $exe = "./release-out/FlashTest.exe"
           if (-not (Test-Path $exe)) { throw "FlashTest.exe was not produced" }
 
+          $notes = "Автономный исполняемый файл **FlashTest.exe** для Windows 10/11 (x64). Не требует отдельной установки .NET."
+          if (Test-Path "CHANGELOG.md") {
+            $changelog = Get-Content -Raw -Encoding UTF8 "CHANGELOG.md"
+            $escapedTag = [regex]::Escape($tag)
+            if ($changelog -match "(?ms)^## \[$escapedTag\][^\r\n]*\r?\n(.*?)(?=^## \[|\z)") {
+              $section = $Matches[1].Trim()
+              if (-not [string]::IsNullOrWhiteSpace($section)) {
+                $notes = "$section`n`n---`nАвтономный исполняемый файл **FlashTest.exe** для Windows 10/11 (x64). Не требует отдельной установки .NET."
+              }
+            }
+          }
+
+          $notesFile = [System.IO.Path]::GetTempFileName()
+          Set-Content -Path $notesFile -Value $notes -Encoding UTF8
+
           $exists = gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --notes-file $notesFile
             gh release upload $tag $exe --clobber
           } else {
             gh release create $tag $exe `
               --title "FlashTest $tag" `
-              --notes "Автономный исполняемый файл **FlashTest.exe** для Windows 10/11 (x64). Не требует отдельной установки .NET."
+              --notes-file $notesFile
           }
 

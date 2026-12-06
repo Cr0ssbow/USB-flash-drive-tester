@@ -26,3 +26,4 @@ public static class ScanEtaCalculator
             : $"~{rounded.Minutes:D2}:{rounded.Seconds:D2}";
     }
 }
+

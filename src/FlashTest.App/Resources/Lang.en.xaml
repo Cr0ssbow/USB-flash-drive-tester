@@ -26,6 +26,9 @@
     <sys:String x:Key="S_DriveHelpBody">FlashTest never auto-selects drives and hides all internal/system disks. Always pick your target USB drive manually.</sys:String>
     <sys:String x:Key="S_RefreshListBtn">Refresh list</sys:String>
     <sys:String x:Key="S_DriveNoticeDefault">Select a USB drive manually</sys:String>
+    <sys:String x:Key="S_ShowFixedUsb">Show fixed USB HDD/SSD</sys:String>
+    <sys:String x:Key="S_ShowFixedUsbTip">External non-removable USB hard drives and SSDs are hidden by default for safety. Enable only if you intentionally want to test one.</sys:String>
+    <sys:String x:Key="S_DoNotUnplugWarning">⚠ Do NOT unplug the USB drive until the check finishes or you click Stop — disconnecting mid-write can damage the controller.</sys:String>
 
     <sys:String x:Key="S_ModeLabel">Mode:</sys:String>
     <sys:String x:Key="S_ModeFull">Full Check (Write + Read) — erases data!</sys:String>

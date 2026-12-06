@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using FlashTest.Core.Abstractions;
+using FlashTest.Core.Localization;
 using FlashTest.Core.Models;
 using Microsoft.Win32.SafeHandles;
 
@@ -285,37 +286,144 @@ public sealed unsafe class Win32BlockDevice : IBlockDevice
 
     internal static void LockAndDismountVolumes(IReadOnlyList<string> driveLetters, List<SafeFileHandle> lockedHandles)
     {
+        LockAndDismountCore(
+            driveLetters,
+            lockedHandles,
+            openVolume: cleanLetter =>
+            {
+                string volPath = $@"\\.\{cleanLetter}";
+                var vol = Win32Native.CreateFileW(
+                    volPath,
+                    Win32Native.GENERIC_READ | Win32Native.GENERIC_WRITE,
+                    Win32Native.FILE_SHARE_READ | Win32Native.FILE_SHARE_WRITE,
+                    IntPtr.Zero,
+                    Win32Native.OPEN_EXISTING,
+                    0,
+                    IntPtr.Zero);
+
+                if (vol.IsInvalid)
+                {
+                    int err = Marshal.GetLastWin32Error();
+                    vol.Dispose();
+                    return (null, err);
+                }
+
+                return (vol, 0);
+            },
+            lockVolume: vol =>
+            {
+                if (Win32Native.DeviceIoControl(vol, Win32Native.FSCTL_LOCK_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero))
+                {
+                    return (true, 0);
+                }
+
+                int err = Marshal.GetLastWin32Error();
+                if (err is Win32Native.ERROR_ACCESS_DENIED or Win32Native.ERROR_SHARING_VIOLATION)
+                {
+                    // Give Windows Explorer / indexer a brief moment to release transient handles
+                    Thread.Sleep(100);
+                    if (Win32Native.DeviceIoControl(vol, Win32Native.FSCTL_LOCK_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero))
+                    {
+                        return (true, 0);
+                    }
+                    err = Marshal.GetLastWin32Error();
+                }
+
+                return (false, err);
+            },
+            dismountVolume: vol =>
+            {
+                if (Win32Native.DeviceIoControl(vol, Win32Native.FSCTL_DISMOUNT_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero))
+                {
+                    return (true, 0);
+                }
+
+                return (false, Marshal.GetLastWin32Error());
+            },
+            releaseHandle: ReleaseVolumeHandle);
+    }
+
+    internal static void LockAndDismountCore<THandle>(
+        IReadOnlyList<string> driveLetters,
+        List<THandle> lockedHandles,
+        Func<string, (THandle? Handle, int Error)> openVolume,
+        Func<THandle, (bool Success, int Error)> lockVolume,
+        Func<THandle, (bool Success, int Error)> dismountVolume,
+        Action<THandle> releaseHandle)
+        where THandle : class
+    {
         foreach (string letter in driveLetters)
         {
-            string volPath = $@"\\.\{letter.TrimEnd('\\')}";
-            var vol = Win32Native.CreateFileW(
-                volPath,
-                Win32Native.GENERIC_READ | Win32Native.GENERIC_WRITE,
-                Win32Native.FILE_SHARE_READ | Win32Native.FILE_SHARE_WRITE,
-                IntPtr.Zero,
-                Win32Native.OPEN_EXISTING,
-                0,
-                IntPtr.Zero);
+            string cleanLetter = letter.TrimEnd('\\');
+            if (string.IsNullOrWhiteSpace(cleanLetter))
+            {
+                continue;
+            }
 
-            if (vol.IsInvalid) continue;
+            var (vol, openErr) = openVolume(cleanLetter);
+            if (vol is null)
+            {
+                if (openErr is Win32Native.ERROR_FILE_NOT_FOUND or Win32Native.ERROR_PATH_NOT_FOUND)
+                {
+                    continue;
+                }
 
-            Win32Native.DeviceIoControl(vol, Win32Native.FSCTL_LOCK_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero);
-            Win32Native.DeviceIoControl(vol, Win32Native.FSCTL_DISMOUNT_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero);
+                RollbackLockedHandles(lockedHandles, releaseHandle);
+                throw new IOException(
+                    CoreLocalization.T(
+                        $"Не удалось открыть том {cleanLetter} для блокировки (Win32 {openErr}). Закройте Проводник, программы и файлы, открытые с этой флешки, и запустите программу от имени Администратора.",
+                        $"Could not open volume {cleanLetter} for locking (Win32 {openErr}). Close File Explorer, any apps/files open on this drive, and run as Administrator."),
+                    new Win32Exception(openErr));
+            }
+
+            var (locked, lockErr) = lockVolume(vol);
+            if (!locked)
+            {
+                releaseHandle(vol);
+                RollbackLockedHandles(lockedHandles, releaseHandle);
+                throw new IOException(
+                    CoreLocalization.T(
+                        $"Том {cleanLetter} занят другим процессом (Win32 {lockErr}). Закройте Проводник, антивирус или файлы, открытые с этой флешки, и повторите попытку.",
+                        $"Volume {cleanLetter} is currently in use by another process (Win32 {lockErr}). Close File Explorer, antivirus scans, or open files on this drive and try again."),
+                    new Win32Exception(lockErr));
+            }
+
             lockedHandles.Add(vol);
+
+            var (dismounted, dismountErr) = dismountVolume(vol);
+            if (!dismounted && dismountErr is not Win32Native.ERROR_INVALID_FUNCTION and not Win32Native.ERROR_NOT_SUPPORTED)
+            {
+                RollbackLockedHandles(lockedHandles, releaseHandle);
+                throw new IOException(
+                    CoreLocalization.T(
+                        $"Не удалось размонтировать том {cleanLetter} перед записью (Win32 {dismountErr}). Закройте Проводник и программы, использующие эту флешку.",
+                        $"Could not dismount volume {cleanLetter} before writing (Win32 {dismountErr}). Close File Explorer and any apps using this drive."),
+                    new Win32Exception(dismountErr));
+            }
+        }
+    }
+
+    private static void RollbackLockedHandles<THandle>(List<THandle> lockedHandles, Action<THandle> releaseHandle)
+    {
+        foreach (var handle in lockedHandles)
+        {
+            releaseHandle(handle);
+        }
+        lockedHandles.Clear();
+    }
+
+    private static void ReleaseVolumeHandle(SafeFileHandle h)
+    {
+        if (!h.IsInvalid)
+        {
+            Win32Native.DeviceIoControl(h, Win32Native.FSCTL_UNLOCK_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero);
+            h.Dispose();
         }
     }
 
     internal static void ReleaseLockedVolumes(List<SafeFileHandle> lockedHandles)
     {
-        foreach (var h in lockedHandles)
-        {
-            if (!h.IsInvalid)
-            {
-                Win32Native.DeviceIoControl(h, Win32Native.FSCTL_UNLOCK_VOLUME, IntPtr.Zero, 0, IntPtr.Zero, 0, out _, IntPtr.Zero);
-                h.Dispose();
-            }
-        }
-        lockedHandles.Clear();
+        RollbackLockedHandles(lockedHandles, ReleaseVolumeHandle);
     }
 
     public void Dispose()

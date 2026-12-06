@@ -26,6 +26,9 @@
     <sys:String x:Key="S_DriveHelpBody">Программа никогда не выбирает диски сама и полностью скрывает системные/внутренние диски Windows. Выберите нужную флешку вручную.</sys:String>
     <sys:String x:Key="S_RefreshListBtn">Обновить список</sys:String>
     <sys:String x:Key="S_DriveNoticeDefault">Выберите флешку вручную</sys:String>
+    <sys:String x:Key="S_ShowFixedUsb">Показывать несъёмные USB HDD/SSD</sys:String>
+    <sys:String x:Key="S_ShowFixedUsbTip">По умолчанию внешние USB жёсткие диски и SSD скрыты для безопасности. Включайте только если нужно проверить именно такой накопитель.</sys:String>
+    <sys:String x:Key="S_DoNotUnplugWarning">⚠ Не выдёргивайте флешку до завершения или нажатия «Остановить» — отключение при записи может повредить контроллер.</sys:String>
 
     <sys:String x:Key="S_ModeLabel">Режим:</sys:String>
     <sys:String x:Key="S_ModeFull">Полная проверка (Запись + Чтение) — стирает данные!</sys:String>
